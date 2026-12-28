@@ -89,8 +89,15 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     if (!s || s.expires < Date.now()) return null;
     const u = db.users.find(x => x.id === s.userId);
     if (!u || u.active === false) return null;
-    if (u.role === 'admin' && (db.adminDevices || []).length &&
-        !db.adminDevices.some(d => d.tokenHash === s.deviceHash)) return null;
+    if (u.role === 'admin') {
+      // Admin session is valid ONLY on the bound device that created it:
+      // request must present that device's cookie, matching the session.
+      const tok = String(req.headers.cookie || '').match(/(?:^|;\s*)warshty_admin_device=([^;]+)/);
+      if (!s.deviceHash || !tok) return null;
+      const presented = sha256(decodeURIComponent(tok[1]));
+      if (presented !== s.deviceHash) return null;
+      if (!(db.adminDevices || []).some(d => d.tokenHash === s.deviceHash)) return null;
+    }
     return u;
   };
   const startSession = (req, res, user, device = null) => {
@@ -118,6 +125,19 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
   // recovery code (also stored hashed, shown once at setup).
   db.adminDevices = db.adminDevices || [];
   db.recoveryCodes = db.recoveryCodes || [];
+  // Migration hardening: revoke any pre-existing admin session that is not
+  // tied to a currently bound device (stolen/legacy sessions die on boot).
+  {
+    const adminIds = new Set(db.users.filter(u => u.role === 'admin').map(u => u.id));
+    let changed = false;
+    for (const [k, s] of Object.entries(db.sessions || {})) {
+      if (adminIds.has(s.userId) &&
+          (!s.deviceHash || !db.adminDevices.some(d => d.tokenHash === s.deviceHash))) {
+        delete db.sessions[k]; changed = true;
+      }
+    }
+    if (changed) save();
+  }
   const cookieVal = (req, name) => {
     const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
     return m ? decodeURIComponent(m[1]) : null;
@@ -231,12 +251,10 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       let device = null, recoveryCodes = null;
       if (u.role === 'admin') {
         device = boundDevice(req);
-        if (!device && db.adminDevices.length === 0) {
-          // Legacy admin created before device binding: first successful
-          // login binds this device and issues recovery codes once.
-          device = bindDevice(req, res);
-          recoveryCodes = makeRecoveryCodes();
-        } else if (!device) {
+        if (!device) {
+          // NEVER auto-bind after initial setup. If no device is bound
+          // (legacy/migrated DB), password alone must not bind this device:
+          // only a one-time recovery code can add a device.
           if (!consumeRecoveryCode(body.recoveryCode)) {
             const cur = f && (f.until > Date.now() || f.count > 0) ? f : {count: 0, until: 0};
             cur.count += 1;
