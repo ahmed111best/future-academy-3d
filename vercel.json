@@ -1,0 +1,1 @@
+{"headers":[{"source":"/unity-build/(.*).wasm","headers":[{"key":"Content-Type","value":"application/wasm"}]}]}

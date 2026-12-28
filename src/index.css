@@ -1,0 +1,17 @@
+@import "tailwindcss";
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#0B1120;font-family:Cairo,"Segoe UI",Tahoma,Arial,sans-serif}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.btn-primary{background:linear-gradient(135deg,#00F0FF,#0284c7);color:#03131f;font-weight:900;padding:.65rem 1.2rem;border-radius:999px;box-shadow:0 0 24px rgba(0,240,255,.35);transition:.2s;display:inline-block}
+.btn-primary:hover{transform:translateY(-2px)} .btn-ghost{background:rgba(255,255,255,.07);border:1px solid rgba(0,240,255,.35);color:#e0faff;font-weight:700;padding:.6rem 1.1rem;border-radius:999px;display:inline-block}
+.input{width:100%;background:rgba(2,6,23,.65);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:.75rem 1rem;color:#fff}
+.input option{color:#111}.h2{font-size:2rem;font-weight:900}.sub{color:#cbd5e1;margin:.5rem 0 1.2rem}
+.card3d{transition:.35s;transform-style:preserve-3d}.card3d:hover{transform:perspective(900px) rotateY(-5deg) rotateX(3deg) translateY(-5px);border-color:rgba(0,240,255,.5)}
+.flip{perspective:1000px;background:none;border:0;color:#fff;padding:0}.flip-inner{position:relative;display:block;width:100%;height:100%;transition:transform .65s;transform-style:preserve-3d}
+.flip-inner.flipped{transform:rotateY(180deg)}.flip-face{position:absolute;inset:0;border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;backface-visibility:hidden}
+.flip-back{transform:rotateY(180deg)}
+.pass3d{background:linear-gradient(135deg,rgba(0,240,255,.22),rgba(14,116,144,.25),rgba(255,255,255,.06));backdrop-filter:blur(18px);transform:perspective(1000px) rotateY(-4deg) rotateX(2deg);box-shadow:0 30px 70px rgba(0,240,255,.18);position:relative;overflow:hidden}
+.qr{display:grid;grid-template-columns:repeat(9,10px);gap:2px;position:absolute;left:22px;bottom:22px;opacity:.9}.qr span{width:10px;height:10px;border-radius:2px}
+.th,.td{padding:.7rem;border-bottom:1px solid rgba(255,255,255,.1);text-align:right}
+:focus-visible{outline:3px solid #00F0FF;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{header,footer,#hero,#lab,#guide,#schools,form{display:none!important}body{background:#fff;color:#000}}
