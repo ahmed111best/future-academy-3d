@@ -4,6 +4,7 @@ import CityLab from './components/CityLab.jsx';
 import LobbyHero from './components/LobbyHero.jsx';
 import {SCHOOLS,WORKSHOPS,DEPARTMENTS,GRADES,filterSchools,eligibility,nextSlots,validateBooking,buildPass} from './lib/logic.js';
 import {getStoredLang,storeLang,setDocumentLang,localeFor,observeTranslations,t as tr} from './lib/i18n.js';
+import {detectTier,deviceSignals,adaptTier,getStoredQuality,storeQuality,nextQualityMode,qualityModeLabel} from './lib/quality.js';
 const GOVS=['القاهرة','الجيزة','الإسكندرية','المنوفية','مطروح','العاشر من رمضان','أخرى'];
 const GUIDE=[
 ['نظام الدراسة','gradCap','3 سنوات • 70% تدريب عملي بالمصانع • 30% نظري • مصروفات رمزية 100-200 جنيه'],
@@ -118,7 +119,16 @@ export default function App(){
   return observeTranslations(document.getElementById('root'),()=>lang)},[lang]);
  const [labTotals,setLabTotals]=useState({steps:0,total:40,points:0,badges:0,percent:0});
  const [role,setRole]=useState(localStorage.getItem('warshty-role')||'فني متدرب');
- const [perf,setPerf]=useState(localStorage.getItem('warshty-perf')==='1');
+ const [qualityMode,setQualityMode]=useState(()=>localStorage.getItem('warshty-perf')==='1'?'low':getStoredQuality());
+ const autoCap=useMemo(()=>detectTier(deviceSignals()),[]);
+ const [autoTier,setAutoTier]=useState(autoCap);
+ const goodWindows=useRef(0);
+ const tier=qualityMode==='auto'?autoTier:qualityMode;
+ const perf=tier==='low';
+ const cycleQuality=()=>setQualityMode(m=>nextQualityMode(m));
+ const onFps=fps=>{if(qualityMode!=='auto')return;
+  goodWindows.current=fps>57?goodWindows.current+1:0;
+  setAutoTier(cur=>adaptTier(cur,fps,goodWindows.current,autoCap))};
  const [reduced,setReduced]=useState(matchMedia('(prefers-reduced-motion: reduce)').matches);
  const [cat,setCat]=useState('الكل'),[q,setQ]=useState(''),[gov,setGov]=useState('');
  const [compare,setCompare]=useState([]);
@@ -137,7 +147,7 @@ export default function App(){
  const slots=useMemo(nextSlots,[]);
  const totalDone=labTotals.steps,totalTasks=labTotals.total,overall=labTotals.percent;
  useEffect(()=>{localStorage.setItem('warshty-role',role)},[role]);
- useEffect(()=>{localStorage.setItem('warshty-perf',perf?'1':'0')},[perf]);
+ useEffect(()=>{storeQuality(qualityMode);localStorage.removeItem('warshty-perf')},[qualityMode]);
  useEffect(()=>{localStorage.setItem('warshty-booking-form',JSON.stringify(form))},[form]);
  const schools=filterSchools({cat,q,gov});
  const book=async e=>{e.preventDefault();const r=buildPass(form,role,slots);
@@ -173,7 +183,7 @@ export default function App(){
   ...(me?.role==="admin"?[['admin','المسؤول','shield']]:[])];
  const viewCls=(v,extra='')=>'view-panel '+(view===v?'view-enter view-active block ':'view-hidden hidden ')+extra;
  return <div className="game-shell min-h-screen text-white">
- <Background3D performance={perf} reduced={reduced}/>
+ <Background3D performance={perf} reduced={reduced} quality={tier}/>
 
  {/* ===== Side dock (RTL: right) ===== */}
  <aside className="dock dock-side fixed right-3 top-3 bottom-3 z-50 w-[92px] max-lg:hidden print:hidden
@@ -209,9 +219,9 @@ export default function App(){
    <select aria-label="الدور" title="اختر دورك" value={role} onChange={e=>setRole(e.target.value)}
     className="input dock-role !w-full !py-1.5 !px-1 !text-[11px] text-center">
     <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
-   <button className={'dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center '+(perf?'toggle-on':'')}
-    aria-pressed={perf} title="وضع الأداء" onClick={()=>setPerf(!perf)}>
-    <Icon n="bolt" size={14}/>{perf?'الأداء يعمل':'الأداء'}</button>
+   <button className={'dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center '+(qualityMode!=='auto'?'toggle-on':'')}
+    aria-label={qualityModeLabel(qualityMode,tier)} title={qualityModeLabel(qualityMode,tier)+' — اضغط للتبديل'} onClick={cycleQuality}>
+    <Icon n="bolt" size={14}/>{qualityMode==='auto'?'جودة تلقائية':qualityModeLabel(qualityMode,tier).replace('الجودة: ','')}</button>
    <button className={'dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center '+(reduced?'toggle-on':'')}
     aria-pressed={reduced} title="تقليل الحركة" onClick={()=>setReduced(!reduced)}>
     <Icon n="eye" size={14}/>{reduced?'حركة أقل':'الحركة'}</button>
@@ -277,8 +287,8 @@ export default function App(){
    <select aria-label="الدور" value={role} onChange={e=>setRole(e.target.value)}
     className="input !w-auto flex-1 !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60">
     <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
-   <button className={'btn-ghost !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60 '+(perf?'toggle-on':'')}
-    aria-pressed={perf} onClick={()=>setPerf(!perf)}><Icon n="bolt" size={13}/>الأداء</button>
+   <button className={'btn-ghost !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60 '+(qualityMode!=='auto'?'toggle-on':'')}
+    aria-label={qualityModeLabel(qualityMode,tier)} onClick={cycleQuality}><Icon n="bolt" size={13}/>{qualityModeLabel(qualityMode,tier)}</button>
    <button className={'btn-ghost !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60 '+(reduced?'toggle-on':'')}
     aria-pressed={reduced} onClick={()=>setReduced(!reduced)}><Icon n="eye" size={13}/>حركة أقل</button>
   </div>
@@ -309,8 +319,8 @@ export default function App(){
  <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[176px] lg:pt-[104px] pb-32 lg:pb-8">
   <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
    <LobbyHero navItems={navItems} view={view} go={go} totals={labTotals}
-    level={level} role={role} reduced={reduced}/>
-   <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
+    level={level} role={role} reduced={reduced} quality={tier}/>
+   <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals} quality={tier} onFps={onFps}/>
   </div>
  <section id="guide" aria-hidden={view!=='guide'} className={viewCls('guide','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="book" kicker="قبل أن تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"

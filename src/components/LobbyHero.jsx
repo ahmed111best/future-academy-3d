@@ -1,4 +1,7 @@
+import {useState} from 'react';
 import {WORKSHOP_DEFS} from '../lib/workshops.js';
+import Lobby3D from './Lobby3D.jsx';
+import WarpPortal from './WarpPortal.jsx';
 
 /* Warshty game-lobby hero — original dark sci-fi floating-island scene.
    All strings centralized in STR for the language toggle work. */
@@ -99,7 +102,8 @@ function readProgress(){
  try{return JSON.parse(localStorage.getItem('warshty-progress-v2')||'{}')}catch{return{}}
 }
 
-export default function LobbyHero({navItems=[],view,go,totals,level,role,reduced}){
+export default function LobbyHero({navItems=[],view,go,totals,level,role,reduced,quality='high'}){
+ const [threeReady,setThreeReady]=useState(false);
  const progress=readProgress();
  const play=()=>document.querySelector('#workshop-stage')
   ?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
@@ -111,7 +115,7 @@ export default function LobbyHero({navItems=[],view,go,totals,level,role,reduced
   aria-label="ردهة مدينة الورش">
   <div className="lobby-sky" aria-hidden="true">
    <span className="lobby-aurora lobby-aurora-a"/><span className="lobby-aurora lobby-aurora-b"/>
-   <span className="lobby-stars"/>
+   <span className="lobby-stars"/><WarpPortal/>
   </div>
 
   {/* ===== top nav (game lobby style) ===== */}
@@ -145,7 +149,9 @@ export default function LobbyHero({navItems=[],view,go,totals,level,role,reduced
      <b dir="ltr">{totals?.steps||0}/{totals?.total||40}</b> {LOBBY_STR.tasks}</small>
    </aside>
 
-   <div className="lobby-island-wrap" aria-hidden="false">
+   <div className={'lobby-island-wrap '+(threeReady?'lobby-3d-ready':'')} aria-hidden="false">
+    <Lobby3D quality={quality} reduced={reduced} onReady={()=>setThreeReady(true)}/>
+    {!threeReady&&<>
     <Monolith className="lobby-monolith-start"/>
     <Monolith className="lobby-monolith-end"/>
     <Crystals tone="cyan"/>
@@ -156,6 +162,7 @@ export default function LobbyHero({navItems=[],view,go,totals,level,role,reduced
      <TraineeHero/>
     </div>
     <span className="lobby-island-shadow" aria-hidden="true"/>
+    </>}
    </div>
   </div>
 

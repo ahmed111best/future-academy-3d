@@ -474,3 +474,9 @@ body::before{ /* slow drifting aurora bands */
 .lobby-hero-char{filter:drop-shadow(0 22px 28px rgba(0,0,0,.62)) drop-shadow(-8px 0 18px rgba(34,211,238,.35)) drop-shadow(8px 0 18px rgba(217,70,239,.28))}
 .lobby-crystals{filter:drop-shadow(0 14px 18px rgba(0,0,0,.5)) drop-shadow(0 0 26px rgba(34,211,238,.65))}
 .lobby-monolith{filter:drop-shadow(0 16px 22px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(34,211,238,.25))}
+
+/* Real-time Three.js lobby island (SVG scene is the no-WebGL fallback) */
+.lobby-3d{position:absolute;inset:-6% -4%;z-index:2;pointer-events:none}
+.lobby-3d canvas{display:block;width:100%;height:100%}
+.lobby-3d-ready{min-height:340px}
+@media (max-width:640px){.lobby-3d{inset:-4% -10%}.lobby-3d-ready{min-height:260px}}

@@ -1,0 +1,49 @@
+/* Warshty infinity warp — loading + lobby background (original, CSS/SVG).
+   Imported after cosmic.css. Transform/opacity animations only. */
+.warp-portal{position:absolute;left:50%;top:46%;width:min(980px,96%);
+ transform:translate(-50%,-50%);pointer-events:none;z-index:0;opacity:.92}
+.lobby-hero .lobby-scene,.lobby-hero .lobby-copy,.lobby-hero .lobby-cards,
+.lobby-hero .lobby-topnav{position:relative;z-index:1}
+.warp-rings{transform-origin:450px 210px;animation:warpPulse 5.5s ease-in-out infinite alternate}
+.warp-ring-energy{animation:warpFlow 3.2s linear infinite}
+.warp-core{transform-origin:450px 210px;animation:warpCore 2.6s ease-in-out infinite alternate}
+.warp-trainee{animation:warpFly 4.8s ease-in-out infinite alternate}
+.warp-streaks{animation:warpStreaks 7s linear infinite alternate}
+.warp-sparks{animation:warpTwinkle 2.2s ease-in-out infinite alternate}
+@keyframes warpPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
+@keyframes warpFlow{to{stroke-dashoffset:-472}}
+@keyframes warpCore{from{transform:scale(.82);opacity:.75}to{transform:scale(1.12);opacity:1}}
+@keyframes warpFly{from{transform:translate(0,0) rotate(0deg)}
+ to{transform:translate(-26px,-16px) rotate(-2deg)}}
+@keyframes warpStreaks{from{opacity:.55}to{opacity:1}}
+@keyframes warpTwinkle{from{opacity:.35}to{opacity:1}}
+
+/* loading screen extras (markup in index.html, pre-bundle) */
+.warshty-loading .wl-warp{position:absolute;inset:0;display:grid;place-items:center;
+ pointer-events:none}
+.warshty-loading .wl-warp svg{width:min(1080px,98vw);max-height:72vh;opacity:.95}
+.warshty-loading .wl-status{position:relative;z-index:1;display:flex;align-items:baseline;
+ gap:12px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+.warshty-loading .wl-status b{font-size:clamp(1.05rem,3.4vw,1.6rem);letter-spacing:.04em;
+ text-shadow:0 2px 18px rgba(56,200,255,.75)}
+.warshty-loading .wl-pct{color:#7ee7ff;font-variant-numeric:tabular-nums}
+.warshty-loading .wl-bar{width:min(640px,88vw);height:16px;border-radius:6px;
+ border:2px solid rgba(185,242,255,.8);background:rgba(10,0,40,.66);
+ box-shadow:0 0 26px rgba(56,200,255,.45),inset 0 0 14px rgba(46,107,255,.5)}
+.warshty-loading .wl-bar i{width:0;animation:none;border-radius:4px;
+ background:linear-gradient(90deg,#38c8ff,#2e6bff 45%,#7c5cff 72%,#ff4fd8);
+ box-shadow:0 0 22px rgba(56,200,255,.9);transition:width .25s ease}
+.warshty-loading .wl-tip{position:relative;z-index:1;max-width:min(680px,90vw);
+ color:#e9d5ff;font-weight:700;font-size:.95rem}
+.warshty-loading .wl-tip b{color:#ffd166}
+.warshty-loading .wl-brandline{position:relative;z-index:1;color:#b9f2ff;
+ font-weight:800;letter-spacing:.14em;font-size:.8rem;text-transform:uppercase}
+.warshty-loading .wl-content{position:relative;z-index:1;margin-top:auto;
+ display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 16px 34px}
+@media (max-width:640px){
+ .warp-portal{width:150%;opacity:.7}
+ .warshty-loading .wl-warp svg{width:150vw}
+}
+@media (prefers-reduced-motion:reduce){
+ .warp-rings,.warp-ring-energy,.warp-core,.warp-trainee,.warp-streaks,.warp-sparks{animation:none}
+}

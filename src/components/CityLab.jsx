@@ -5,6 +5,17 @@ import {WORKSHOP_DEFS,WORKSHOP_BY_ID,evaluateCode,AI_SAMPLES,aiAccuracy,tracePro
  progressTotals,emptyProgress} from '../lib/workshops.js';
 import {sfx,setMuted} from '../lib/sfx.js';
 
+const FACTS={
+ software:'مبرمج الأنظمة يحوّل الأوامر النصية إلى حركة حقيقية في خطوط الإنتاج والمحركات.',
+ ai:'كاميرات الفحص بالذكاء الاصطناعي تفرز آلاف المنتجات في الدقيقة وتكشف العيوب الدقيقة.',
+ fashion:'مصمم الأزياء الرقمي يجرّب القماش واللون على المجسم قبل قصّ أول قطعة قماش.',
+ automotive:'فني السيارات الكهربائية يشخّص البطارية والعاكس بأدوات إلكترونية قبل فك أي جزء.',
+ robotics:'مهندس الميكاترونيكس يربط الحساسات والمحركات والتحكم في نظام واحد متكامل.',
+ jewelry:'الصائغ يشكّل المعدن بالطرق التدريجي حتى يستدير الخاتم دون أن يتشقق.',
+ energy:'مشغّل محطة الطاقة يوازن الإنتاج مع حمل الشبكة لحظة بلحظة لحماية الشبكة.',
+ culinary:'الشيف المحترف يضبط الحرارة والوقت بدقة لأن دقيقة واحدة تغيّر قوام الطبق.',
+ logistics:'مدير المخزن الذكي يتتبع كل حاوية بموقعها حتى لا يضيع أي منتج في الطريق.',
+ agri:'مهندس الزراعة الذكية يقرأ حساسات الرطوبة والري ليوفّر الماء ويرفع المحصول.'};
 const PHASES=[['الافتتاحية والمشكلة الواقعية',10],['العرض العملي',20],['التطبيق داخل المحاكي',30],['التقييم والشهادة',15]];
 const LEVEL_TITLES=['متدرب مبتدئ','متدرب نشيط','فني صاعد','محترف الورش','خبير مدينة المهن'];
 const loadLocal=()=>{try{return mergeProgress(JSON.parse(localStorage.getItem('warshty-progress-v2')||'{}'))}catch{return emptyProgress()}};
@@ -164,7 +175,7 @@ function AvatarTrainee({color,level,title,points,xpPct,reduced}){
   </figcaption>
  </figure>}
 
-export default function CityLab({performance,reduced,onProgress}){
+export default function CityLab({performance,reduced,onProgress,quality,onFps}){
  const [active,setActive]=useState('software');
  const [entering,setEntering]=useState(null);
  const [progress,setProgress]=useState(loadLocal);
@@ -199,7 +210,7 @@ export default function CityLab({performance,reduced,onProgress}){
  const fail=m=>{sfx.error();setMsg({kind:'warn',text:m})};
  const enter=id=>{if(id!==active&&!reduced){setEntering(id);
     clearTimeout(enterTimer.current);enterTimer.current=setTimeout(()=>setEntering(null),950)}
-   setActive(id);sfx.click();
+   setActive(id);sfx.whoosh();sfx.pop();
    document.querySelector('#workshop-stage')?.scrollIntoView({behavior:reduced?'auto':'smooth'})};
  /* Lobby workshop cards enter a workshop via this event. */
  useEffect(()=>{const onEnter=e=>{if(WORKSHOP_BY_ID[e.detail])enter(e.detail)};
@@ -251,7 +262,7 @@ export default function CityLab({performance,reduced,onProgress}){
    <div className="stage-main relative z-10 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
    {/* 3D viewport fills the whole stage (UnityCanvas/Lab3D stretched, untouched) */}
    <div className="stage-viewport relative h-[560px] min-w-0 overflow-hidden rounded-3xl max-lg:h-[440px] max-sm:h-[340px] [&>div]:h-full! [&>div>div:first-child]:h-full!">
-    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
+    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/>
    {/* colour wash + vignette over the 3D city */}
    <div className="stage-vignette pointer-events-none absolute inset-0 z-10 transition-all duration-700" aria-hidden
     style={{background:`radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, ${def.color} 14%, transparent), transparent 65%),`+
@@ -362,7 +373,10 @@ export default function CityLab({performance,reduced,onProgress}){
      <div className="min-w-0 flex-1">
       <p className="section-kicker" dir="ltr">{def.en}</p>
       <h3 className="text-2xl font-black leading-9">{def.name}</h3>
-      <p className="text-sm leading-7 text-slate-300">{def.desc}</p></div>
+      <p className="text-sm leading-7 text-slate-300">{def.desc}</p>
+      <p className="workshop-fact mt-2 flex items-start gap-2 text-[13px] leading-6 text-cyan-100/90">
+       <Icon n="spark" size={15} className="mt-1 shrink-0 text-amber-300"/>
+       <span><b>من سوق العمل: </b>{FACTS[active]}</span></p></div>
      <div className="flex flex-col items-end gap-2 max-md:items-start">
       <span className="hud-chip chip" dir="ltr"><Icon n="cpu" size={13}/>Unity: {def.scene}</span>
       <span className="hud-chip chip"><Icon n="list" size={13} className="text-cyan-300"/>
@@ -448,9 +462,10 @@ function AI({complete,fail,setSim}){
  const [placed,setPlaced]=useState({}),[selected,setSelected]=useState(null),[ran,setRan]=useState(false);
  const count=Object.keys(placed).length,acc=aiAccuracy(placed);
  const place=(id,bin)=>{if(!id)return;const next={...placed,[id]:bin};setPlaced(next);setSelected(null);sfx.sort();
+  setSim(s=>({...s,value:aiAccuracy(next),active:Object.keys(next).length>=4}));
   if(Object.keys(next).length>=4)complete(0);if(Object.keys(next).length>=6)complete(1)};
  const run=()=>{if(count<6)return fail('صنّف 6 عينات على الأقل لتدريب النموذج');
-  setRan(true);sfx.motor();complete(2,{active:true});
+  setRan(true);sfx.scan();sfx.motor();complete(2,{active:true,value:acc});
   if(acc>=75)complete(3,{active:true});else fail(`دقة النموذج ${acc}% — راجع تصنيف العينات وحاول مرة أخرى`)};
  const bin=(key,title,icon,cls)=><div onDragOver={e=>e.preventDefault()}
    onDrop={e=>place(e.dataTransfer.getData('text/plain'),key)}
@@ -492,7 +507,7 @@ function Fashion({complete,fail,setSim}){
   const p={x:(e.clientX-r.left)/r.width*320,y:(e.clientY-r.top)/r.height*150};
   const next=[...points,p].slice(-500);setPoints(next);
   const v=traceProgress(next,path);setPct(v);if(next.length%4===0)sfx.sewing();
-  setSim(s=>({...s,active:true,colorHex:parseInt(color.slice(1),16)}));
+  setSim(s=>({...s,active:true,value:v,colorHex:parseInt(color.slice(1),16)}));
   if(v>=45)complete(1);if(v>=85)complete(2,{active:true})};
  return <div>
   <CtrlHead icon="scissors" title="ورشة الخياطة والتفصيل"
@@ -502,7 +517,7 @@ function Fashion({complete,fail,setSim}){
     <button key={f} onClick={()=>{setFabric(f);sfx.click();complete(0)}} aria-pressed={fabric===f}
      className={'filter-chip '+(fabric===f?'filter-chip-on':'')}>{f}</button>)}
    <label className="chip !py-1.5 cursor-pointer">لون الفستان
-    <input type="color" value={color} onChange={e=>setColor(e.target.value)}
+    <input type="color" value={color} onChange={e=>{setColor(e.target.value);setSim(s=>({...s,colorHex:parseInt(e.target.value.slice(1),16)}))}}
      className="w-9 h-9 rounded-lg cursor-pointer bg-transparent border border-white/20"/></label>
    <span className="chip mr-auto">الغرز: <b className={pct>=85?'text-emerald-300':'text-cyan-200'}>{pct}%</b></span></div>
   <div className="progress-track mt-3" aria-hidden><i style={{width:pct+'%',background:'#f472b6'}}/></div>
@@ -519,10 +534,10 @@ function Fashion({complete,fail,setSim}){
 
 function Automotive({complete,fail,setSim}){
  const [stage,setStage]=useState(0);
- const act=n=>{if(n===0){sfx.scan();setStage(1);complete(0,{active:false})}
-  else if(n===1){if(stage<1)return fail('شغّل الفحص أولًا لتعرف الأجزاء التالفة');sfx.welding();setStage(2);complete(1)}
-  else if(n===2){if(stage<2)return fail('فكّك الأجزاء التالفة أولًا');sfx.hammer();setStage(3);complete(2)}
-  else{if(stage<3)return fail('ركّب الأجزاء الجديدة أولًا');sfx.scan();setStage(4);complete(3,{active:true})}};
+ const act=n=>{if(n===0){sfx.beep();sfx.scan();setStage(1);complete(0,{active:false,value:25})}
+  else if(n===1){if(stage<1)return fail('شغّل الفحص أولًا لتعرف الأجزاء التالفة');sfx.drill();sfx.welding();setStage(2);complete(1,{value:50})}
+  else if(n===2){if(stage<2)return fail('فكّك الأجزاء التالفة أولًا');sfx.hammer();setStage(3);complete(2,{value:75})}
+  else{if(stage<3)return fail('ركّب الأجزاء الجديدة أولًا');sfx.engine();setStage(4);complete(3,{active:true,value:100})}};
  const stages=[['search','فحص الأعطال','بطارية ضعيفة + عاكس تالف'],
   ['wrench','فك الأجزاء','المحرك والبطارية والعاكس'],
   ['puzzle','تركيب الجديد','قطع سليمة بمواصفات المصنع'],
@@ -552,8 +567,9 @@ function Robotics({complete,fail,setSim}){
  const targets=WIRING.map(w=>w[2]);
  const connect=target=>{if(!sel)return;const next={...links,[sel]:target};setLinks(next);setSel(null);sfx.click();
   const right=WIRING.filter(([a,,b])=>next[a]===b).length;
+  setSim(s=>({...s,value:right*25,active:right>0}));if(right===4)sfx.chime();
   if(right>=1)complete(0);if(right>=2)complete(1);if(right>=4)complete(2)};
- const run=()=>{if(wiringOk(links)){sfx.motor();complete(3,{active:true})}
+ const run=()=>{if(wiringOk(links)){sfx.servo();sfx.motor();complete(3,{active:true,value:100})}
   else fail('توجد توصيلة خاطئة — راجع ألوان الأسلاك وأسماء الأطراف')};
  const right=WIRING.filter(([a,,b])=>links[a]===b).length;
  return <div>
@@ -582,7 +598,7 @@ function Robotics({complete,fail,setSim}){
   </div>
   <div className="flex gap-2 mt-5 flex-wrap items-center">
    <Btn primary icon="bot" onClick={run}>تشغيل الذراع الروبوتية</Btn>
-   <Btn icon="reset" onClick={()=>setLinks({})}>فصل الأسلاك</Btn>
+   <Btn icon="reset" onClick={()=>{setLinks({});setSim(s=>({...s,value:0,active:false}))}}>فصل الأسلاك</Btn>
    <span className="chip">توصيلات صحيحة: <b className={right===4?'text-emerald-300':'text-cyan-200'}>{right}/4</b></span>
   </div></div>}
 
@@ -591,7 +607,7 @@ function Jewelry({complete,fail,setSim}){
  const hammer=()=>{const v=Math.min(100,shape+14);setShape(v);sfx.hammer();
   setSim(s=>({...s,active:true,value:v,gems:placed}));if(v>=84)complete(0,{value:v,gems:placed})};
  const place=()=>{if(!gem)return fail('اختر الحجر الكريم أولًا');
-  const v=Math.min(5,placed+1);setPlaced(v);sfx.sort();setSim(s=>({...s,gems:v,value:shape}));
+  const v=Math.min(5,placed+1);setPlaced(v);sfx.gem();setSim(s=>({...s,gems:v,value:shape}));
   if(v>=5)complete(2,{gems:5})};
  return <div>
   <CtrlHead icon="gem" title="صياغة الخاتم وتركيب الأحجار"
@@ -620,7 +636,7 @@ function Energy({complete,fail,setSim}){
  const [angle,setAngle]=useState(10),[load,setLoad]=useState(85),[cooling,setCooling]=useState(25);
  const st=energyState({angle,load,cooling});
  const upd=(a,l,c)=>{setAngle(a);setLoad(l);setCooling(c);const s=energyState({angle:a,load:l,cooling:c});
-  setSim(x=>({...x,value:a,active:s.safe}));
+  setSim(x=>({...x,value:a,load:l,cooling:c,active:s.safe}));if(s.safe)sfx.solar();
   if(inRange(a,28,42))complete(0,{value:a});
   if(Math.abs(s.solar-l)<=25)complete(1,{value:a});
   if(inRange(s.temp,35,70))complete(2,{value:a});
@@ -649,6 +665,7 @@ function Culinary({complete,fail,setSim}){
   setPicked(next);sfx.click();
   if(culinaryState({ingredients:next,temp,time}).picked===4&&next.length===4)complete(0)};
  const upd=(t,ti)=>{setTemp(t);setTime(ti);
+  setSim(s=>({...s,value:t,active:t>=150}));if(t>=180&&t<=230)sfx.sizzle();
   if(inRange(t,180,230))complete(1,{active:true});
   if(inRange(ti,10,18))complete(2,{active:true})};
  return <div>
@@ -664,7 +681,7 @@ function Culinary({complete,fail,setSim}){
    <Slider label="حرارة الفرن (180-230°)" value={temp} min={80} max={300} unit="°" onChange={v=>upd(v,time)}/>
    <Slider label="وقت الطهي (10-18 دقيقة)" value={time} min={1} max={30} unit="د" onChange={v=>upd(temp,v)}/></div>
   <div className="flex gap-2 mt-5 items-center flex-wrap">
-   <Btn primary icon="utensils" onClick={()=>{if(st.ok){sfx.steam();complete(3,{active:true})}
+   <Btn primary icon="utensils" onClick={()=>{if(st.ok){sfx.steam();sfx.chime();complete(3,{active:true,value:temp})}
      else fail('راجع المكونات الأربعة فقط، والحرارة 180-230، والوقت 10-18 دقيقة')}}>تقديم الطبق</Btn>
    <span className="chip">مكونات صحيحة:
     <b className={st.picked===4?'text-emerald-300':'text-cyan-200'}>{st.picked}/4</b></span>
@@ -681,7 +698,7 @@ function Logistics({complete,fail,setSim}){
  const [pos,setPos]=useState({x:-1.5,z:1.4}),[carrying,setCarrying]=useState(null),[doneIds,setDoneIds]=useState([]);
  const move=(dx,dz)=>{const next={x:Math.max(-4.5,Math.min(4.5,pos.x+dx)),z:Math.max(-2.8,Math.min(2.8,pos.z+dz))};
   setPos(next);sfx.forklift();
-  setSim(s=>({...s,x:next.x,z:next.z,carrying:!!carrying,cargoColor:CONTAINERS.find(c=>c.id===carrying)?.color}));
+  setSim(s=>({...s,x:next.x,z:next.z,rot:dx>0?0:dx<0?Math.PI:dz>0?Math.PI/2:-Math.PI/2,carrying:!!carrying,cargoColor:CONTAINERS.find(c=>c.id===carrying)?.color}));
   if(next.x<-2.5)complete(0,{x:next.x,z:next.z})};
  const pickup=id=>{if(carrying)return fail('الرافعة تحمل حاوية بالفعل');
   setCarrying(id);sfx.forklift();complete(1,{carrying:true,cargoColor:CONTAINERS.find(c=>c.id===id).color,x:pos.x,z:pos.z})};
@@ -726,9 +743,9 @@ function Agri({complete,fail,setSim}){
  const st=agriState({humidity,irrigation,light});
  const upd=(h,i,l)=>{setHumidity(h);setIrrigation(i);setLight(l);
   const s=agriState({humidity:h,irrigation:i,light:l});
-  setSim(x=>({...x,value:s.growth,active:inRange(i,40,70)}));
+  setSim(x=>({...x,value:s.growth,humidity:h,light:l,active:inRange(i,40,70)}));
   if(inRange(h,55,75))complete(0,{value:s.growth});
-  if(inRange(i,40,70)){sfx.water();complete(1,{value:s.growth,active:true})}
+  if(inRange(i,40,70)){sfx.splash();complete(1,{value:s.growth,active:true})}
   if(inRange(l,60,90))complete(2,{value:s.growth});
   if(s.ideal)complete(3,{value:s.growth,active:true})};
  const sensors=[['droplet','رطوبة التربة',humidity,inRange(humidity,55,75)],

@@ -193,3 +193,30 @@ a{color:#7ee7ff}a:hover{color:#ff8ae2}
   box-shadow:0 0 16px rgba(255,79,216,.7)}
 .badge,.chip,.pill{border-color:rgba(255,79,216,.45)!important}
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2e6bff,#e0218a);border-radius:99px}
+
+/* ---------- no-overlap responsive safeguards ---------- */
+html,body{overflow-x:clip;max-width:100%}
+img,svg,canvas,video{max-width:100%}
+.game-stage,.city-stage,.stage-main,.stage-side,.stage-sheet{min-width:0}
+.hud-bar{flex-wrap:wrap}
+.hud-mobile-controls{flex-wrap:wrap}
+.hud-mobile-controls>*{min-width:0;white-space:normal;text-align:center}
+.dock-toggle{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.workshop-fact{background:linear-gradient(90deg,rgba(56,200,255,.14),rgba(255,79,216,.12));
+  border:1px solid rgba(185,242,255,.28);border-radius:1rem;padding:.55rem .8rem;max-width:62ch}
+.stage-viewport{isolation:isolate}
+@media (max-width:640px){
+  .hud-identity{max-width:88px}
+  .hud-stats .hud-stat{padding-inline:.45rem}
+  .stage-hud{gap:.5rem}
+  .hud-title{flex:1 1 100%}
+  .hud-chips{flex:1 1 100%}
+  .quest-panel,.stage-sheet{padding:1rem}
+  .lobby-widget{max-width:46%}
+  .lobby-cards{scroll-snap-type:x mandatory}
+  .portal-row{scroll-snap-type:x mandatory}
+}
+@media (max-width:420px){
+  .hud-xp{display:none}
+  .lobby-widget{display:none}
+}

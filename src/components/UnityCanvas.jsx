@@ -3,10 +3,11 @@ import Lab3D from './Lab3D.jsx';
 import {bridgeMessage} from '../lib/logic.js';
 // Unity WebGL integration: place export in public/unity-build/ (build.loader.js, build.data, build.framework.js, build.wasm).
 // If absent, the built-in Three.js lab runs immediately. JS->Unity bridge uses SendMessage.
-export default function UnityCanvas({workshop,onTask,performance,reduced,sim}){
+export default function UnityCanvas({workshop,onTask,performance,reduced,sim,quality,onFps}){
+ const [engine,setEngine]=useState('three');
  const canvasRef=useRef(null),wrapRef=useRef(null),unityRef=useRef(null);
  const [state,setState]=useState('checking'),[progress,setProgress]=useState(0);
- useEffect(()=>{let dead=false;
+ useEffect(()=>{if(engine!=='unity')return;let dead=false;
   fetch('unity-build/build.loader.js',{method:'HEAD'}).then(async res=>{
    if(dead)return; if(!res.ok){setState('fallback');return}
    setState('loading');
@@ -22,17 +23,26 @@ export default function UnityCanvas({workshop,onTask,performance,reduced,sim}){
    script.onerror=()=>setState('fallback');document.body.appendChild(script);
   }).catch(()=>!dead&&setState('fallback'));
   return()=>{dead=true;unityRef.current?.Quit?.()};
- },[]);
+ },[engine]);
  useEffect(()=>{if(state==='unity'&&unityRef.current){const m=bridgeMessage(workshop);
    unityRef.current.SendMessage(m.gameObject,m.method,m.value)}},[workshop,state]);
  const fullscreen=()=>wrapRef.current?.requestFullscreen?.();
- if(state==='fallback')return <div ref={wrapRef}><Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim}/>
-   <button onClick={fullscreen} className="btn-ghost mt-3">⛶ ملء الشاشة</button></div>;
+ if(engine==='three'||state==='fallback')return <div ref={wrapRef} className="relative">
+   <Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/>
+   <div className="absolute top-3 left-3 z-20 flex gap-1.5">
+    <button onClick={fullscreen} className="btn-ghost !py-1.5 !px-2.5 !text-xs backdrop-blur-xl bg-slate-900/60">⛶ ملء الشاشة</button>
+    <button onClick={()=>{setState('checking');setEngine('unity')}}
+     className="btn-ghost !py-1.5 !px-2.5 !text-xs backdrop-blur-xl bg-slate-900/60"
+     title="تشغيل نسخة محرك Unity WebGL بدل مختبر Three.js">محرك Unity</button>
+   </div></div>;
  return <div ref={wrapRef} className="relative h-[480px] max-md:h-[380px] rounded-3xl overflow-hidden border border-cyan-300/25 bg-black">
   <canvas ref={canvasRef} className="w-full h-full block"/>
   {state!=='unity'&&<div className="absolute inset-0 grid place-items-center bg-[#0B1120]/90">
     <div className="w-72 text-center"><div className="text-5xl mb-4 animate-pulse">⚙️</div>
     <p className="mb-3">جاري تحميل محرك Unity… {progress}%</p>
     <div className="h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-cyan-300 transition-all" style={{width:progress+'%'}}/></div></div></div>}
-  <button onClick={fullscreen} className="btn-ghost absolute bottom-3 left-3">⛶ ملء الشاشة</button></div>
+  <div className="absolute top-3 left-3 z-20 flex gap-1.5">
+   <button onClick={fullscreen} className="btn-ghost !py-1.5 !px-2.5 !text-xs">⛶ ملء الشاشة</button>
+   <button onClick={()=>setEngine('three')} className="btn-ghost !py-1.5 !px-2.5 !text-xs"
+    title="العودة إلى مختبر Three.js">مختبر Three.js</button></div></div>
 }

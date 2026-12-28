@@ -448,3 +448,27 @@ Object.assign(EN,{
 'صفِّ حسب القطاع أو المحافظة، وقارن بين مدرستين أو ثلاث قبل أن تحجز ورشتك.':'Filter by sector or governorate, and compare two or three schools before booking your workshop.',
 'كلمة مرور المسؤول لتوليد أكواد استرداد جديدة (ستُلغى القديمة)':'Admin password to generate new recovery codes (old ones will be revoked)',
 });
+Object.assign(EN,{
+// quality tiers / engine toggle / lab hints
+'جودة تلقائية':'Auto quality','الجودة: تلقائية':'Quality: Auto',
+'الجودة: فائقة':'Quality: Ultra','الجودة: عالية':'Quality: High',
+'الجودة: متوازنة':'Quality: Balanced','الجودة: منخفضة':'Quality: Low',
+'فائقة':'Ultra','عالية':'High','متوازنة':'Balanced','منخفضة':'Low',
+'محرك Unity':'Unity engine','مختبر Three.js':'Three.js lab',
+'تشغيل نسخة محرك Unity WebGL بدل مختبر Three.js':'Run the Unity WebGL engine version instead of the Three.js lab',
+'العودة إلى مختبر Three.js':'Back to the Three.js lab',
+'اسحب للتدوير • عجلة الفأرة للتقريب • انقر المجسمات • نفّذ المهام بيدك':'Drag to orbit • mouse wheel to zoom • click the models • do the tasks by hand',
+'أحسنت! استكشف المجسمات بالنقر، ونفّذ مهام الورشة في لوحة التحكم':'Nice! Click the models to explore, and do the workshop tasks in the control panel',
+'مشهد الورشة ثلاثي الأبعاد — اسحب للتدوير واستخدم الأسهم وعجلة الفأرة':'3D workshop scene — drag to orbit, use arrow keys and the mouse wheel',
+'من سوق العمل:':'From the job market:',
+'مبرمج الأنظمة يحوّل الأوامر النصية إلى حركة حقيقية في خطوط الإنتاج والمحركات.':'A systems programmer turns text commands into real motion in production lines and motors.',
+'كاميرات الفحص بالذكاء الاصطناعي تفرز آلاف المنتجات في الدقيقة وتكشف العيوب الدقيقة.':'AI inspection cameras sort thousands of products per minute and catch tiny defects.',
+'مصمم الأزياء الرقمي يجرّب القماش واللون على المجسم قبل قصّ أول قطعة قماش.':'A digital fashion designer tests fabric and colour on the model before cutting any cloth.',
+'فني السيارات الكهربائية يشخّص البطارية والعاكس بأدوات إلكترونية قبل فك أي جزء.':'An EV technician diagnoses the battery and inverter electronically before removing any part.',
+'مهندس الميكاترونيكس يربط الحساسات والمحركات والتحكم في نظام واحد متكامل.':'A mechatronics engineer links sensors, motors and control into one integrated system.',
+'الصائغ يشكّل المعدن بالطرق التدريجي حتى يستدير الخاتم دون أن يتشقق.':'A goldsmith hammers metal gradually until the ring rounds without cracking.',
+'مشغّل محطة الطاقة يوازن الإنتاج مع حمل الشبكة لحظة بلحظة لحماية الشبكة.':'A power-plant operator balances output with grid load moment by moment to protect the grid.',
+'الشيف المحترف يضبط الحرارة والوقت بدقة لأن دقيقة واحدة تغيّر قوام الطبق.':'A professional chef controls heat and time precisely, because one minute changes the dish.',
+'مدير المخزن الذكي يتتبع كل حاوية بموقعها حتى لا يضيع أي منتج في الطريق.':'A smart warehouse manager tracks every container so no product is lost on the way.',
+'مهندس الزراعة الذكية يقرأ حساسات الرطوبة والري ليوفّر الماء ويرفع المحصول.':'A smart-agriculture engineer reads moisture and irrigation sensors to save water and raise yield.',
+});
