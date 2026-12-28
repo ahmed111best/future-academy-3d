@@ -13,6 +13,7 @@ const DIST = path.join(ROOT, 'dist');
 export const ROLES = ['admin', 'teacher', 'student', 'parent'];
 const ROLE_AR = {admin: 'أدمن', teacher: 'معلم', student: 'طالب', parent: 'ولي أمر'};
 const SESSION_DAYS = 7;
+const DEVICE_DAYS = 400; // long-lived admin-device cookie (browser cap)
 const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
 
 // ---------- password hashing (scrypt) ----------
@@ -37,7 +38,8 @@ const uid = () => crypto.randomUUID();
 export function createDb(dataDir) {
   fs.mkdirSync(dataDir, {recursive: true});
   const file = path.join(dataDir, 'db.json');
-  let db = {users: [], bookings: [], sessions: {}, progress: {}, locked: false, setupDone: false};
+  let db = {users: [], bookings: [], sessions: {}, progress: {}, locked: false, setupDone: false,
+    adminDevices: [], recoveryCodes: []};
   if (fs.existsSync(file)) {
     try { db = {...db, ...JSON.parse(fs.readFileSync(file, 'utf8'))}; }
     catch { throw new Error(`قاعدة البيانات تالفة: ${file}`); }
@@ -86,14 +88,18 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     const s = db.sessions[sha256(decodeURIComponent(m[1]))];
     if (!s || s.expires < Date.now()) return null;
     const u = db.users.find(x => x.id === s.userId);
-    return u && u.active !== false ? u : null;
+    if (!u || u.active === false) return null;
+    if (u.role === 'admin' && (db.adminDevices || []).length &&
+        !db.adminDevices.some(d => d.tokenHash === s.deviceHash)) return null;
+    return u;
   };
-  const startSession = (req, res, user) => {
+  const startSession = (req, res, user, device = null) => {
     const token = crypto.randomBytes(32).toString('hex');
-    db.sessions[sha256(token)] = {userId: user.id, expires: Date.now() + SESSION_DAYS * 864e5};
+    db.sessions[sha256(token)] = {userId: user.id, expires: Date.now() + SESSION_DAYS * 864e5,
+      ...(device ? {deviceHash: device.tokenHash} : {})};
     save();
     const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-    res.setHeader('Set-Cookie',
+    addCookie(res,
       `warshty_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`);
   };
   const endSession = (req, res) => {
@@ -104,6 +110,65 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
   const killUserSessions = userId => {
     for (const [k, s] of Object.entries(db.sessions)) if (s.userId === userId) delete db.sessions[k];
   };
+
+  // ---------- admin device binding ----------
+  // Admin login = password + a bound-device cookie. Only the SHA-256 hash of
+  // the device token is stored; the token itself lives in an httpOnly cookie
+  // on Ahmed's device. A new device is added with password + a one-time
+  // recovery code (also stored hashed, shown once at setup).
+  db.adminDevices = db.adminDevices || [];
+  db.recoveryCodes = db.recoveryCodes || [];
+  const cookieVal = (req, name) => {
+    const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  };
+  const deviceLabel = req => {
+    const ua = String(req.headers['user-agent'] || '');
+    const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android'
+      : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'جهاز';
+    const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome'
+      : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'متصفح';
+    return `${br} على ${os}`;
+  };
+  const boundDevice = req => {
+    const tok = cookieVal(req, 'warshty_admin_device');
+    if (!tok) return null;
+    return db.adminDevices.find(d => d.tokenHash === sha256(tok)) || null;
+  };
+  const addCookie = (res, cookie) => {
+    const prev = res.getHeader('Set-Cookie');
+    res.setHeader('Set-Cookie', prev ? [].concat(prev, cookie) : cookie);
+  };
+  const bindDevice = (req, res) => {
+    const token = crypto.randomBytes(32).toString('hex');
+    const dev = {id: uid(), tokenHash: sha256(token), label: deviceLabel(req),
+      createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString()};
+    db.adminDevices.push(dev);
+    const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+    addCookie(res, `warshty_admin_device=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${DEVICE_DAYS * 86400}${secure}`);
+    return dev;
+  };
+  const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const makeRecoveryCodes = (count = 8) => {
+    const codes = [];
+    for (let i = 0; i < count; i++) {
+      const raw = [...crypto.randomBytes(12)].map(b => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+      codes.push(`${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8)}`);
+    }
+    db.recoveryCodes = codes.map(c => ({id: uid(), hash: sha256(normCode(c)), usedAt: null,
+      createdAt: new Date().toISOString()}));
+    return codes;
+  };
+  const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const consumeRecoveryCode = code => {
+    if (!normCode(code)) return false;
+    const entry = db.recoveryCodes.find(r => !r.usedAt && r.hash === sha256(normCode(code)));
+    if (!entry) return false;
+    entry.usedAt = new Date().toISOString();
+    return true;
+  };
+  const publicDevice = (d, currentId) => ({id: d.id, label: d.label,
+    createdAt: d.createdAt, lastSeenAt: d.lastSeenAt, current: d.id === currentId});
 
   const sendJson = (res, code, obj) => {
     const body = JSON.stringify(obj);
@@ -135,9 +200,13 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       const admin = {id: uid(), username, email: normUsername(body.email),
         name: String(body.name).trim(), role: 'admin', active: true,
         passwordHash: hashPassword(body.password), createdAt: new Date().toISOString()};
-      db.users.push(admin); db.setupDone = true; save();
-      startSession(req, res, admin);
-      return sendJson(res, 201, {user: publicUser(admin)});
+      db.users.push(admin); db.setupDone = true;
+      const device = bindDevice(req, res); // this device becomes Ahmed's admin device
+      const recoveryCodes = makeRecoveryCodes();
+      save();
+      startSession(req, res, admin, device);
+      return sendJson(res, 201, {user: publicUser(admin), recoveryCodes,
+        device: publicDevice(device, device.id)});
     }
     if (p === '/api/auth/login' && req.method === 'POST') {
       const body = await readBody(req);
@@ -159,9 +228,32 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         return sendJson(res, 403, {error: 'الحساب مقفل من الأدمن، تواصل مع إدارة الورشة'});
       if (db.locked && u.role !== 'admin')
         return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من الأدمن', locked: true});
+      let device = null, recoveryCodes = null;
+      if (u.role === 'admin') {
+        device = boundDevice(req);
+        if (!device && db.adminDevices.length === 0) {
+          // Legacy admin created before device binding: first successful
+          // login binds this device and issues recovery codes once.
+          device = bindDevice(req, res);
+          recoveryCodes = makeRecoveryCodes();
+        } else if (!device) {
+          if (!consumeRecoveryCode(body.recoveryCode)) {
+            const cur = f && (f.until > Date.now() || f.count > 0) ? f : {count: 0, until: 0};
+            cur.count += 1;
+            if (cur.count >= MAX_FAILS) { cur.until = Date.now() + LOCK_MS; cur.count = 0; }
+            fails.set(key, cur); save();
+            return sendJson(res, 403, {deviceRequired: true,
+              error: 'دخول الأدمن مسموح من جهاز أحمد المرتبط فقط. الجهاز ده مش مرتبط — اكتب كود استرداد لمرة واحدة عشان تضيفه، أو ادخل من جهازك الأصلي.'});
+          }
+          device = bindDevice(req, res); // recovery code consumed: add this device
+        }
+        device.lastSeenAt = new Date().toISOString();
+      }
       fails.delete(key);
-      startSession(req, res, u);
-      return sendJson(res, 200, {user: publicUser(u), locked: !!db.locked});
+      save();
+      startSession(req, res, u, device);
+      return sendJson(res, 200, {user: publicUser(u), locked: !!db.locked,
+        ...(recoveryCodes ? {recoveryCodes} : {})});
     }
     if (p === '/api/auth/logout' && req.method === 'POST') {
       endSession(req, res); return sendJson(res, 200, {ok: true});
@@ -238,6 +330,32 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
           passwordHash: hashPassword(body.password), createdAt: new Date().toISOString()};
         db.users.push(user); save();
         return sendJson(res, 201, {user: publicUser(user)});
+      }
+      if (p === '/api/admin/devices' && req.method === 'GET') {
+        const cur = boundDevice(req);
+        return sendJson(res, 200, {
+          devices: db.adminDevices.map(d => publicDevice(d, cur?.id)),
+          recoveryCodesRemaining: db.recoveryCodes.filter(r => !r.usedAt).length});
+      }
+      if (p === '/api/admin/devices/recovery-codes' && req.method === 'POST') {
+        const body = await readBody(req);
+        if (!verifyPassword(body.password || '', me.passwordHash))
+          return sendJson(res, 401, {error: 'كلمة مرور الأدمن غير صحيحة'});
+        const recoveryCodes = makeRecoveryCodes(); save();
+        return sendJson(res, 200, {recoveryCodes});
+      }
+      const dm = p.match(/^\/api\/admin\/devices\/([^/]+)$/);
+      if (dm && req.method === 'DELETE') {
+        const target = db.adminDevices.find(d => d.id === decodeURIComponent(dm[1]));
+        if (!target) return sendJson(res, 404, {error: 'الجهاز غير موجود'});
+        const cur = boundDevice(req);
+        if (cur && target.id === cur.id)
+          return sendJson(res, 400, {error: 'ده جهازك الحالي، ما ينفعش تلغيه وانت داخل منه. ضيف جهاز تاني بكود استرداد الأول وبعدين الغي ده منه.'});
+        db.adminDevices = db.adminDevices.filter(d => d.id !== target.id);
+        for (const [k, s2] of Object.entries(db.sessions))
+          if (s2.deviceHash === target.tokenHash) delete db.sessions[k];
+        save();
+        return sendJson(res, 200, {ok: true});
       }
       if (p === '/api/admin/lock' && req.method === 'POST') {
         const body = await readBody(req);
@@ -350,7 +468,7 @@ border:1px solid rgba(244,63,94,.5);color:#fecdd3;line-height:1.8}
 </style></head><body><main class="card">
 <div class="logo">⚙️ Warshty <span>ورشتي</span></div>
 <p class="sub">${locked ? '🔒 الورشة مقفولة مؤقتًا من الأدمن. حاول لاحقًا.' :
-  setup ? 'أول تشغيل: أنشئ حساب الأدمن الوحيد بإيميلك وكلمة مرور قوية. بعدها يُقفل الإعداد نهائيًا، وانت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
+  setup ? 'أول تشغيل: أنشئ حساب الأدمن الوحيد بإيميلك وكلمة مرور قوية. الجهاز اللي انت عليه دلوقتي هيبقى جهاز الأدمن المرتبط، ودخول الأدمن بعد كده من جهازك ده بس. بعدها يُقفل الإعداد نهائيًا، وانت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
   'الورشة مقفولة للمستخدمين المسجلين فقط. سجل دخولك باسم المستخدم وكلمة المرور اللي الأدمن عملهملك.'}</p>
 <form id="f">
 ${setup ? `<label>اسم الأدمن</label><input name="name" required autocomplete="name" placeholder="اسمك">
@@ -358,9 +476,18 @@ ${setup ? `<label>اسم الأدمن</label><input name="name" required autocom
 : `<label>اسم المستخدم</label><input name="username" required autocomplete="username" dir="ltr" placeholder="username">`}
 <label>كلمة المرور</label><input name="password" type="password" required minlength="8"
  autocomplete="${setup ? 'new-password' : 'current-password'}" placeholder="8 أحرف على الأقل">
+${setup ? '' : `<div id="rec" style="display:none"><label>كود الاسترداد (لإضافة الجهاز ده كجهاز أدمن)</label>
+<input name="recoveryCode" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></div>`}
 <div class="err" id="e" role="alert"></div>
-<button>${setup ? 'إنشاء حساب الأدمن ودخول ورشتي' : 'دخول ورشتي'}</button>
+<button id="btn">${setup ? 'إنشاء حساب الأدمن وربط جهازي' : 'دخول ورشتي'}</button>
 </form>
+<div id="codes" style="display:none;margin-top:16px;padding:14px;border-radius:14px;
+background:rgba(0,240,255,.08);border:1px solid rgba(0,240,255,.45);line-height:2">
+<b>🔑 أكواد الاسترداد — احفظها في مكان آمن دلوقتي، مش هتظهر تاني.</b>
+<p style="margin:6px 0;color:#b9c7d8;font-size:13px">كل كود يستخدم مرة واحدة لإضافة جهاز أدمن جديد لو غيّرت جهازك أو مسحت الكوكيز.</p>
+<pre id="codesList" dir="ltr" style="font-size:16px;line-height:1.9;margin:8px 0"></pre>
+<button type="button" id="copyCodes">نسخ الأكواد</button>
+<button type="button" id="enterBtn">حفظتها، ادخل ورشتي</button></div>
 <p class="note">نسيت كلمة المرور؟ الأدمن وحده يقدر يعيد تعيينها من لوحة التحكم.</p>
 </main><script>
 const f=document.getElementById('f'),e=document.getElementById('e');
@@ -370,8 +497,20 @@ try{const r=await fetch('${setup ? '/api/auth/setup' : '/api/auth/login'}',
 {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const d=await r.json().catch(()=>({}));
 if(!r.ok){e.textContent=d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني';
-e.style.display='block';return}
+e.style.display='block';
+if(d.deviceRequired){const rec=document.getElementById('rec');if(rec){rec.style.display='block';
+rec.querySelector('input').focus()}}
+return}
+if(d.recoveryCodes&&d.recoveryCodes.length){
+document.getElementById('codesList').textContent=d.recoveryCodes.join('\n');
+document.getElementById('codes').style.display='block';
+f.style.display='none';return}
 location.href='/';}catch{e.textContent='تعذر الاتصال بالسيرفر';e.style.display='block'}});
+const enterBtn=document.getElementById('enterBtn');
+if(enterBtn)enterBtn.onclick=()=>{location.href='/'};
+const copyCodes=document.getElementById('copyCodes');
+if(copyCodes)copyCodes.onclick=async()=>{try{await navigator.clipboard.writeText(
+document.getElementById('codesList').textContent);copyCodes.textContent='✅ اتنسخت'}catch{}};
 </script></body></html>`;
 }
 

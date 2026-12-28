@@ -177,6 +177,10 @@ function AdminPanel({locked,setLocked}){
  const [users,setUsers]=useState([]),[counts,setCounts]=useState({}),[q,setQ]=useState(''),[roleF,setRoleF]=useState('');
  const [form,setForm]=useState({username:'',name:'',password:'',role:'student',school:'',department:'',workshop:'',grade:'',phone:'',email:''});
  const [msg,setMsg]=useState(''),[edit,setEdit]=useState(null);
+ const [devices,setDevices]=useState([]),[codesLeft,setCodesLeft]=useState(0),[newCodes,setNewCodes]=useState(null);
+ const loadDevices=async()=>{const d=await fetch('/api/admin/devices').then(r=>r.json()).catch(()=>({}));
+   setDevices(d.devices||[]);setCodesLeft(d.recoveryCodesRemaining||0)};
+ useEffect(()=>{loadDevices()},[]);
  const load=async()=>{const d=await fetch(`/api/admin/users?q=${encodeURIComponent(q)}&role=${roleF}`).then(r=>r.json()).catch(()=>({}));
    setUsers(d.users||[]);setCounts(d.counts||{});if(d.locked!==undefined)setLocked(d.locked)};
  useEffect(()=>{load()},[q,roleF]);
@@ -193,6 +197,25 @@ function AdminPanel({locked,setLocked}){
    <b className={locked?'text-rose-300':'text-emerald-300'}>{locked?'🔒 الورشة مقفولة — الأدمن فقط يدخل':'🔓 الورشة مفتوحة للمستخدمين'}</b>
    <button className={locked?'btn-primary':'btn-ghost'} onClick={toggleLock}>{locked?'فتح الورشة':'قفل الورشة كلها'}</button>
    {msg&&<span className="text-sm">{msg}</span>}</div>
+  <div className="glass rounded-3xl p-5 mb-5">
+   <b>📱 أجهزة الأدمن المرتبطة</b>
+   <p className="text-slate-400 text-sm leading-7">دخول الأدمن من أجهزتك المرتبطة بس، حتى لو حد عرف كلمة المرور. أكواد الاسترداد المتبقية: {codesLeft} (كل كود مرة واحدة لإضافة جهاز جديد).</p>
+   <div className="space-y-2 mt-3">{devices.map(d=><div key={d.id} className="flex gap-3 flex-wrap items-center">
+     <span>{d.current?'✅':'💻'} {d.label}{d.current?' — جهازك الحالي':''}</span>
+     <span className="text-slate-400 text-sm">اتربط {new Date(d.createdAt).toLocaleDateString('ar-EG')} • آخر دخول {new Date(d.lastSeenAt).toLocaleString('ar-EG')}</span>
+     {!d.current&&<button className="btn-ghost !py-1.5 !text-rose-300 mr-auto" onClick={async()=>{
+       if(confirm(`إلغاء ربط ${d.label}؟ مش هيقدر يدخل كأدمن تاني.`)){
+         const r=await api(`/api/admin/devices/${d.id}`,'DELETE');if(r)loadDevices()}}}>إلغاء ربط الجهاز</button>}
+    </div>)}</div>
+   <button className="btn-ghost mt-4" onClick={async()=>{
+     const pw=prompt('كلمة مرور الأدمن لتوليد أكواد استرداد جديدة (القديمة هتتلغي)');
+     if(!pw)return;const d=await api('/api/admin/devices/recovery-codes','POST',{password:pw});
+     if(d){setNewCodes(d.recoveryCodes);loadDevices()}}}>توليد أكواد استرداد جديدة</button>
+   {newCodes&&<div className="mt-4 p-4 rounded-2xl border border-cyan-400/40 bg-cyan-400/10 leading-8">
+     <b>🔑 احفظ الأكواد دي دلوقتي، مش هتظهر تاني:</b>
+     <pre dir="ltr" className="text-left">{newCodes.join('\n')}</pre>
+     <button className="btn-primary !py-1.5" onClick={()=>setNewCodes(null)}>حفظتها</button></div>}
+  </div>
   <form onSubmit={create} className="glass rounded-3xl p-6 grid md:grid-cols-3 gap-3 mb-6">
    <Field label="اسم المستخدم *"><input className="input" dir="ltr" required value={form.username} onChange={e=>setF('username',e.target.value)} placeholder="student.ahmed"/></Field>
    <Field label="الاسم *"><input className="input" required value={form.name} onChange={e=>setF('name',e.target.value)}/></Field>
