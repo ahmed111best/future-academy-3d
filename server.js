@@ -413,6 +413,22 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/') rel = '/index.html';
     const file = path.normalize(path.join(distDir, rel));
+    // Unity WebGL: only the .gz variants may be deployed (raw build.wasm /
+    // build.data exceed upload limits). Serve the gzip file at the raw URL
+    // with Content-Encoding so the browser decompresses transparently and
+    // the Unity loader sees the expected wasm/data content types.
+    if (/\/unity-build\/build\.(wasm|data)$/.test(rel) &&
+        file.startsWith(distDir) && !fs.existsSync(file) && fs.existsSync(`${file}.gz`)) {
+      const gz = fs.readFileSync(`${file}.gz`);
+      res.writeHead(200, {
+        'Content-Type': rel.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
+        'Content-Encoding': 'gzip',
+        'Content-Length': gz.length,
+        'Vary': 'Accept-Encoding',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'});
+      return res.end(req.method === 'HEAD' ? undefined : gz);
+    }
     if (!file.startsWith(distDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       // SPA fallback for app routes
       const index = path.join(distDir, 'index.html');
