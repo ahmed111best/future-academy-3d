@@ -15,3 +15,20 @@
 :focus-visible{outline:3px solid #00F0FF;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{header,footer,#hero,#lab,#guide,#schools,form{display:none!important}body{background:#fff;color:#000}}
+.city-map{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:14px;overflow:hidden;
+ background:linear-gradient(160deg,rgba(0,240,255,.10),rgba(255,255,255,.03) 45%,rgba(132,204,22,.08))}
+.city-road{position:absolute;inset:auto -5% 46% -5%;height:34px;transform:rotate(-3deg);
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 34px,transparent 34px 64px) center/100% 4px no-repeat,
+ linear-gradient(rgba(15,23,42,.85),rgba(15,23,42,.85));border-block:2px solid rgba(255,255,255,.16);pointer-events:none}
+.city-building{position:relative;text-align:center;color:#fff;cursor:pointer;padding:26px 10px 16px;border-radius:20px;
+ border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+ background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(2,6,23,.72));
+ box-shadow:0 18px 34px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.05);transition:.25s}
+.city-building:hover{transform:translateY(-6px) scale(1.02)}
+.city-building.active{outline:3px solid var(--c);box-shadow:0 0 34px color-mix(in srgb,var(--c) 65%,transparent)}
+.city-roof{position:absolute;top:-2px;right:12%;left:12%;height:16px;border-radius:0 0 14px 14px;
+ background:linear-gradient(90deg,transparent,var(--c),transparent);opacity:.9}
+.city-bar{display:block;height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:9px}
+.city-bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+input[type=range]{cursor:pointer}
+@media(max-width:900px){.city-map{grid-template-columns:repeat(2,1fr)}}

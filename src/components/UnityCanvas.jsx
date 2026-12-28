@@ -3,7 +3,7 @@ import Lab3D from './Lab3D.jsx';
 import {bridgeMessage} from '../lib/logic.js';
 // Unity WebGL integration: place export in public/unity-build/ (build.loader.js, build.data, build.framework.js, build.wasm).
 // If absent, the built-in Three.js lab runs immediately. JS->Unity bridge uses SendMessage.
-export default function UnityCanvas({workshop,onTask,performance,reduced}){
+export default function UnityCanvas({workshop,onTask,performance,reduced,sim}){
  const canvasRef=useRef(null),wrapRef=useRef(null),unityRef=useRef(null);
  const [state,setState]=useState('checking'),[progress,setProgress]=useState(0);
  useEffect(()=>{let dead=false;
@@ -14,7 +14,7 @@ export default function UnityCanvas({workshop,onTask,performance,reduced}){
    script.onload=async()=>{try{
      const inst=await window.createUnityInstance(canvasRef.current,{
        dataUrl:'unity-build/build.data',frameworkUrl:'unity-build/build.framework.js',codeUrl:'unity-build/build.wasm',
-       streamingAssetsUrl:'unity-build/StreamingAssets',companyName:'FutureAcademy',productName:'VirtualWorkshops',productVersion:'1.0'},
+       streamingAssetsUrl:'unity-build/StreamingAssets',companyName:'Warshty',productName:'WarshtyWorkshops',productVersion:'1.0'},
        p=>setProgress(Math.round(p*100)));
      if(dead){inst.Quit?.();return} unityRef.current=inst;setState('unity');
      const m=bridgeMessage(workshop);inst.SendMessage(m.gameObject,m.method,m.value);
@@ -26,7 +26,7 @@ export default function UnityCanvas({workshop,onTask,performance,reduced}){
  useEffect(()=>{if(state==='unity'&&unityRef.current){const m=bridgeMessage(workshop);
    unityRef.current.SendMessage(m.gameObject,m.method,m.value)}},[workshop,state]);
  const fullscreen=()=>wrapRef.current?.requestFullscreen?.();
- if(state==='fallback')return <div ref={wrapRef}><Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced}/>
+ if(state==='fallback')return <div ref={wrapRef}><Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim}/>
    <button onClick={fullscreen} className="btn-ghost mt-3">⛶ ملء الشاشة</button></div>;
  return <div ref={wrapRef} className="relative h-[480px] max-md:h-[380px] rounded-3xl overflow-hidden border border-cyan-300/25 bg-black">
   <canvas ref={canvasRef} className="w-full h-full block"/>

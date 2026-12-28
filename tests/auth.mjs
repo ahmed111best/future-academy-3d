@@ -119,6 +119,19 @@ await ta('login rate limit after 5 failures', async () => {
   assert.equal((await call('/api/auth/login', {method: 'POST',
     body: {username: 'teacher.sara', password: 'user-pass-1'}})).status, 429);
 });
+await ta('workshop progress + badges persist per user and merge', async () => {
+  const post = await call('/api/progress', {method: 'POST', cookie: studentCookie,
+    body: {progress: {software: {steps: [0,1,2,3]}, bogus: {steps: [0]}}}});
+  assert.equal(post.status, 200);
+  assert.equal(post.json.progress.software.badge, true);
+  assert.equal(post.json.progress.software.points, 100);
+  assert.equal(post.json.progress.bogus, undefined);
+  const got = await call('/api/progress', {cookie: studentCookie});
+  assert.deepEqual(got.json.progress.software.steps, [0,1,2,3]);
+  const other = await call('/api/progress', {cookie: adminCookie});
+  assert.deepEqual(other.json.progress.software?.steps || [], []);
+  assert.equal((await call('/api/progress')).status, 401);
+});
 await ta('DB file has no plaintext passwords; delete user works', async () => {
   const raw = fs.readFileSync(path.join(dir, 'db.json'), 'utf8');
   assert.ok(!raw.includes('admin-pass-1') && !raw.includes('new-pass-123') && raw.includes('scrypt$'));

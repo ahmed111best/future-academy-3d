@@ -37,7 +37,7 @@ const uid = () => crypto.randomUUID();
 export function createDb(dataDir) {
   fs.mkdirSync(dataDir, {recursive: true});
   const file = path.join(dataDir, 'db.json');
-  let db = {users: [], bookings: [], sessions: {}, locked: false, setupDone: false};
+  let db = {users: [], bookings: [], sessions: {}, progress: {}, locked: false, setupDone: false};
   if (fs.existsSync(file)) {
     try { db = {...db, ...JSON.parse(fs.readFileSync(file, 'utf8'))}; }
     catch { throw new Error(`قاعدة البيانات تالفة: ${file}`); }
@@ -172,6 +172,26 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من الأدمن', locked: true});
     if (p === '/api/me' && req.method === 'GET')
       return sendJson(res, 200, {user: publicUser(me), locked: !!db.locked});
+
+    // --- workshop progress / skill badges (per user, server-persisted) ---
+    if (p === '/api/progress' && req.method === 'GET')
+      return sendJson(res, 200, {progress: db.progress?.[me.id] || {}});
+    if (p === '/api/progress' && req.method === 'POST') {
+      const body = await readBody(req);
+      const IDS = ['software','ai','fashion','automotive','robotics','jewelry','energy','culinary','logistics','agri'];
+      const clean = {};
+      for (const id of IDS) {
+        const steps = [...new Set((body.progress?.[id]?.steps || [])
+          .filter(x => Number.isInteger(x) && x >= 0 && x < 4))].sort((a,b)=>a-b);
+        // merge with stored progress so badges are never lost
+        const prev = db.progress?.[me.id]?.[id]?.steps || [];
+        const merged = [...new Set([...prev, ...steps])].sort((a,b)=>a-b);
+        clean[id] = {steps: merged, points: merged.length * 25, badge: merged.length >= 4};
+      }
+      db.progress = db.progress || {};
+      db.progress[me.id] = clean; save();
+      return sendJson(res, 200, {progress: clean});
+    }
 
     // --- bookings ---
     if (p === '/api/bookings' && req.method === 'GET') {

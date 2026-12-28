@@ -10,10 +10,8 @@ export const SCHOOLS=[
 {id:'gold',name:'مدرسة إيجيبت جولد',cat:'متخصصة',spec:'الحلي والمجوهرات',gov:'القاهرة',min:205,partner:'إيجيبت جولد'},
 {id:'hotel',name:'مدارس الفندقة التطبيقية',cat:'متخصصة',spec:'الفندقة والسياحة',gov:'محافظات سياحية',min:190,partner:'شركاء فندقة'},
 {id:'agri',name:'مدارس الزراعة الحديثة',cat:'متخصصة',spec:'الزراعة الذكية',gov:'محافظات زراعية',min:190,partner:'شركاء زراعة'}];
-export const WORKSHOPS={
-robotics:{id:'robotics',name:'ورشة الميكاترونيكس والروبوتات',icon:'🦾',scene:'RoboticsScene',tasks:['افحص مفصل الذراع الروبوتية','عاير حساس المسافة','شغّل خط الإنتاج التجريبي']},
-ev:{id:'ev',name:'ورشة صيانة السيارات الكهربائية',icon:'🚗',scene:'ElectricCarScene',tasks:['افحص بطارية السيارة','اختبر محرك العجلة','راجع دائرة الشحن']},
-network:{id:'network',name:'ورشة البرمجة والشبكات',icon:'🖥️',scene:'NetworkScene',tasks:['وصّل كابل الشبكة','فعّل السيرفر','اختبر سرعة الاتصال']}};
+import {WORKSHOP_DEFS} from './workshops.js';
+export const WORKSHOPS=Object.fromEntries(WORKSHOP_DEFS.map(w=>[w.id,{...w,tasks:w.steps}]));
 export const normalize=s=>String(s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 export function filterSchools({cat='الكل',q='',gov=''}={}){const n=normalize(q);return SCHOOLS.filter(s=>(cat==='الكل'||s.cat===cat)&&(!gov||normalize(s.gov).includes(normalize(gov)))&&(!n||normalize(s.name+s.spec+s.partner+s.gov).includes(n)))}
 export function eligibility(score,age){score=+score;age=+age;if(!score||!age)return{ok:false,msg:'أدخل المجموع والسن',schools:[]};if(age>=18)return{ok:false,msg:'السن لازم يكون أقل من 18 سنة',schools:[]};const schools=SCHOOLS.filter(s=>score>=s.min);return{ok:schools.length>0,msg:schools.length?`مناسب مبدئيًا لـ ${schools.length} مدرسة حسب الحد الاسترشادي`:'المجموع أقل من الحدود الاسترشادية الحالية، راجع تنسيق السنة',schools}}
@@ -21,7 +19,7 @@ export function passCode(name,spec){let h=0;for(const c of name+spec)h=(h*31+c.c
 export function bridgeMessage(workshop){return{type:'CHANGE_SCENE',gameObject:'WorkshopManager',method:'LoadWorkshop',value:WORKSHOPS[workshop]?.scene||workshop}}
 export function scoreTasks(done,total){return total?Math.round(done/total*100):0}
 export function nextSlots(now=new Date()){return[1,2,3].map(d=>{const x=new Date(now);x.setDate(x.getDate()+d);x.setHours(17,0,0,0);return x.toISOString()})}
-export const DEPARTMENTS=['قسم الميكاترونيكس والروبوتات','قسم صيانة السيارات الكهربائية','قسم البرمجة والشبكات','قسم الدوائر الكهربائية والإلكترونيات','قسم الاتصالات','قسم آخر'];
+export const DEPARTMENTS=['قسم البرمجيات','قسم الذكاء الاصطناعي','قسم الخياطة وتصميم الأزياء','قسم صيانة السيارات الكهربائية','قسم الميكاترونيكس والروبوتات','قسم الحلي والمجوهرات','قسم الطاقة المتجددة والنووية','قسم الفندقة وفنون الطهي','قسم اللوجستيات وإدارة المخازن','قسم الزراعة الذكية','قسم آخر'];
 export const GRADES=['الصف الأول','الصف الثاني','الصف الثالث','خريج / متدرب خارجي'];
 export const parseSupervisors=s=>[...new Set(String(s||'').split(/[\n,،;؛]+/).map(x=>x.trim()).filter(Boolean))];
 export function validateBooking(f={}){

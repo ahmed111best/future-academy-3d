@@ -1,27 +1,24 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Background3D from './components/Background3D.jsx';
-import UnityCanvas from './components/UnityCanvas.jsx';
-import {SCHOOLS,WORKSHOPS,DEPARTMENTS,GRADES,filterSchools,eligibility,scoreTasks,nextSlots,validateBooking,buildPass} from './lib/logic.js';
+import CityLab from './components/CityLab.jsx';
+import {SCHOOLS,WORKSHOPS,DEPARTMENTS,GRADES,filterSchools,eligibility,nextSlots,validateBooking,buildPass} from './lib/logic.js';
 const GOVS=['القاهرة','الجيزة','الإسكندرية','المنوفية','مطروح','العاشر من رمضان','أخرى'];
-const PHASES=[['الافتتاحية والمشكلة الواقعية',10],['العرض العملي',20],['التطبيق داخل المحاكي',30],['التقييم والشهادة',15]];
 const GUIDE=[
 ['نظام الدراسة','🎓','3 سنوات • 70% تدريب عملي بالمصانع • 30% نظري • مصروفات رمزية 100-200 جنيه'],
 ['شروط القبول','📋','شهادة إعدادية بتنسيق 190-260 درجة • السن أقل من 18 • اختبارات إنجليزي ورياضيات وعلوم • مقابلة شخصية'],
 ['المميزات','🏆','دبلوم دولي • مكافآت مالية أثناء التدريب • أولوية التعيين بالشركات الشريكة'],
 ['المسارات الجامعية','🚀','الجامعات التكنولوجية • المعاهد الفنية • كليات الهندسة والحاسبات بالمعادلة']];
 export default function App(){
- const [workshop,setWorkshop]=useState('robotics');
- const [done,setDone]=useState(()=>JSON.parse(localStorage.getItem('warshty-done')||'{}'));
+ const [labTotals,setLabTotals]=useState({steps:0,total:40,points:0,badges:0,percent:0});
  const [role,setRole]=useState(localStorage.getItem('warshty-role')||'فني متدرب');
  const [perf,setPerf]=useState(localStorage.getItem('warshty-perf')==='1');
  const [reduced,setReduced]=useState(matchMedia('(prefers-reduced-motion: reduce)').matches);
  const [cat,setCat]=useState('الكل'),[q,setQ]=useState(''),[gov,setGov]=useState('');
  const [compare,setCompare]=useState([]);
  const [score,setScore]=useState(''),[age,setAge]=useState(''),[elig,setElig]=useState(null);
- const [form,setForm]=useState(()=>({name:'',school:'',department:DEPARTMENTS[0],workshop:WORKSHOPS.robotics.name,grade:GRADES[0],gov:'القاهرة',device:'موبايل',supervisors:'',guardianName:'',guardianPhone:'',slot:'',...JSON.parse(localStorage.getItem('warshty-booking-form')||'{}')}));
+ const [form,setForm]=useState(()=>({name:'',school:'',department:DEPARTMENTS[0],workshop:WORKSHOPS.software.name,grade:GRADES[0],gov:'القاهرة',device:'موبايل',supervisors:'',guardianName:'',guardianPhone:'',slot:'',...JSON.parse(localStorage.getItem('warshty-booking-form')||'{}')}));
  const [formErrors,setFormErrors]=useState({});
  const [pass,setPass]=useState(()=>JSON.parse(localStorage.getItem('warshty-pass')||'null'));
- const [phase,setPhase]=useState(0),[seconds,setSeconds]=useState(PHASES[0][1]*60),[running,setRunning]=useState(false);
  const [tour,setTour]=useState(0);
  const [me,setMe]=useState(null),[locked,setLocked]=useState(false),[bookings,setBookings]=useState([]);
  useEffect(()=>{fetch('/api/me').then(async r=>{if(!r.ok){location.href='/login';return}
@@ -31,15 +28,10 @@ export default function App(){
    setBookings(b.bookings||[])}).catch(()=>{location.href='/login'})},[]);
  const logout=async()=>{await fetch('/api/auth/logout',{method:'POST'}).catch(()=>{});location.href='/login'};
  const slots=useMemo(nextSlots,[]);
- const tasks=WORKSHOPS[workshop].tasks, doneList=done[workshop]||[];
- const totalDone=Object.values(done).flat().length,totalTasks=9,overall=scoreTasks(totalDone,totalTasks);
- useEffect(()=>{localStorage.setItem('warshty-done',JSON.stringify(done))},[done]);
+ const totalDone=labTotals.steps,totalTasks=labTotals.total,overall=labTotals.percent;
  useEffect(()=>{localStorage.setItem('warshty-role',role)},[role]);
  useEffect(()=>{localStorage.setItem('warshty-perf',perf?'1':'0')},[perf]);
  useEffect(()=>{localStorage.setItem('warshty-booking-form',JSON.stringify(form))},[form]);
- useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(s=>{if(s>0)return s-1;
-   setPhase(p=>{const n=Math.min(p+1,3);setSeconds(PHASES[n][1]*60);if(p===3)setRunning(false);return n});return 0}),1000);return()=>clearInterval(id)},[running]);
- const onTask=i=>setDone(d=>{const cur=new Set(d[workshop]||[]);cur.add(i);return{...d,[workshop]:[...cur]}});
  const schools=filterSchools({cat,q,gov});
  const book=async e=>{e.preventDefault();const r=buildPass(form,role,slots);
    if(!r.ok){setFormErrors(r.errors);return}setFormErrors({});
@@ -55,7 +47,7 @@ export default function App(){
  <header className="fixed top-0 inset-x-0 z-40 backdrop-blur-xl bg-[#0B1120]/70 border-b border-white/10">
   <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
    <a href="#hero" className="font-black text-lg">⚙️ Warshty <span className="text-cyan-300">ورشتي</span></a>
-   <nav className="flex gap-3 text-sm max-md:hidden"><a href="#lab">المختبر 3D</a><a href="#guide">الدليل</a><a href="#schools">المدارس</a><a href="#booking">الحجز</a>{me&&me.role!=="student"&&<a href="#bookings">الحجوزات</a>}{me?.role==="admin"&&<a href="#admin">الأدمن</a>}</nav>
+   <nav className="flex gap-3 text-sm max-md:hidden"><a href="#lab">مدينة الورش</a><a href="#guide">الدليل</a><a href="#schools">المدارس</a><a href="#booking">الحجز</a>{me&&me.role!=="student"&&<a href="#bookings">الحجوزات</a>}{me?.role==="admin"&&<a href="#admin">الأدمن</a>}</nav>
    <div className="mr-auto flex gap-2 flex-wrap">
     <select aria-label="الدور" value={role} onChange={e=>setRole(e.target.value)} className="input !w-auto !py-1.5">
      <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
@@ -73,32 +65,14 @@ export default function App(){
   <h1 className="text-5xl max-md:text-3xl font-black leading-tight mt-6">عِش تجربة التدريب العملي <span className="text-cyan-300 drop-shadow-[0_0_18px_#00F0FF]">ثلاثي الأبعاد</span><br/>لمدارس التكنولوجيا التطبيقية</h1>
   <p className="text-slate-300 max-w-2xl mx-auto mt-5">ادخل كـ{role} إلى ورش حقيقية من منزلك: جرّب المعدات بيدك، أنجز مهام تفاعلية، واحصل على بطاقة دخول وشهادة تجريبية.</p>
   <div className="flex gap-3 justify-center mt-8 flex-wrap">
-   <a href="#lab" className="btn-primary">🥽 ادخل المختبر الافتراضي 3D</a>
+   <a href="#lab" className="btn-primary">🏙️ ادخل مدينة الورش التفاعلية</a>
    <a href="#schools" className="btn-ghost !px-6 !py-3">استكشف المدارس والتخصصات</a></div>
   <div className="grid grid-cols-4 max-md:grid-cols-2 gap-3 mt-12 text-center">
-   {[['70%','تدريب عملي'],['3','ورش محاكاة'],[overall+'%','تقدمك الكلي'],['75 د','ورشة كاملة']].map(x=>
+   {[['70%','تدريب عملي'],['10','ورش تفاعلية'],[overall+'%','تقدمك الكلي'],[labTotals.badges+'/10','شارات إتقان']].map(x=>
    <div key={x[1]} className="glass rounded-3xl p-5"><b className="text-3xl text-cyan-300">{x[0]}</b><p className="text-slate-300 text-sm mt-1">{x[1]}</p></div>)}
   </div></section>
 
- <section id="lab">
-  <h2 className="h2">🏭 المختبر الافتراضي التفاعلي</h2>
-  <p className="sub">بدّل بين الورش، دوّر الكاميرا بالسحب، واضغط العناصر المضيئة لإنجاز المهام وجمع النقاط.</p>
-  <div className="flex gap-2 flex-wrap mb-4">{Object.values(WORKSHOPS).map(w=>
-   <button key={w.id} onClick={()=>setWorkshop(w.id)} className={workshop===w.id?'btn-primary':'btn-ghost'}>{w.icon} {w.name}</button>)}</div>
-  <div className="grid lg:grid-cols-[1fr_320px] gap-4">
-   <UnityCanvas workshop={workshop} onTask={onTask} performance={perf} reduced={reduced}/>
-   <aside className="glass rounded-3xl p-5 space-y-4">
-    <div><div className="flex justify-between text-sm"><span>مهام {WORKSHOPS[workshop].name}</span><b>{scoreTasks(doneList.length,tasks.length)}%</b></div>
-     <div className="h-3 bg-white/10 rounded-full mt-2 overflow-hidden"><div className="h-full bg-gradient-to-l from-cyan-300 to-emerald-400 transition-all" style={{width:scoreTasks(doneList.length,tasks.length)+'%'}}/></div></div>
-    {tasks.map((t,i)=><button key={t} onClick={()=>onTask(i)} className="w-full text-right glass rounded-2xl p-3 flex gap-2">
-      <span>{doneList.includes(i)?'✅':'⬜'}</span><span className={doneList.includes(i)?'line-through text-slate-400':''}>{t}</span></button>)}
-    <div className="border-t border-white/10 pt-4">
-     <b>⏱️ مؤقت الورشة</b>
-     <p className="text-4xl font-black text-cyan-300 my-2" dir="ltr">{String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
-     <div className="space-y-1 text-sm">{PHASES.map((p,i)=><p key={p[0]} className={i===phase?'text-cyan-200 font-bold':'text-slate-400'}>{i===phase?'▶':'•'} {p[0]} — {p[1]} د</p>)}</div>
-     <div className="flex gap-2 mt-3"><button className="btn-primary flex-1" onClick={()=>setRunning(!running)}>{running?'إيقاف':'ابدأ'}</button>
-     <button className="btn-ghost" onClick={()=>{setPhase(0);setSeconds(PHASES[0][1]*60);setRunning(false)}}>تصفير</button></div>
-    </div></aside></div></section>
+ <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
 
  <section id="guide"><h2 className="h2">📚 الدليل الشامل لمدارس التكنولوجيا التطبيقية</h2>
   <p className="sub">اضغط أي بطاقة لقلبها.</p>
@@ -140,7 +114,7 @@ export default function App(){
     <div className="grid md:grid-cols-2 gap-3">
      <Field label="القسم *" error={formErrors.department}><select className="input" value={form.department} onChange={e=>setF('department',e.target.value)}>{DEPARTMENTS.map(d=><option key={d}>{d}</option>)}</select></Field>
      <Field label="الورشة *" error={formErrors.workshop}><select className="input" value={form.workshop} onChange={e=>setF('workshop',e.target.value)}>
-      {Object.values(WORKSHOPS).map(w=><option key={w.id} value={w.name}>{w.icon} {w.name}</option>)}<option>ورشة الدوائر الكهربائية</option><option>ورشة صيانة السيارات</option></select></Field>
+      {Object.values(WORKSHOPS).map(w=><option key={w.id} value={w.name}>{w.icon} {w.name}</option>)}</select></Field>
      <Field label="الصف الدراسي *" error={formErrors.grade}><select className="input" value={form.grade} onChange={e=>setF('grade',e.target.value)}>{GRADES.map(g=><option key={g}>{g}</option>)}</select></Field>
      <Field label="المحافظة *" error={formErrors.gov}><select className="input" value={form.gov} onChange={e=>setF('gov',e.target.value)}>{GOVS.map(g=><option key={g}>{g}</option>)}</select></Field>
     </div>
@@ -166,7 +140,7 @@ export default function App(){
      </div>
      <div className="glass rounded-3xl p-6 text-center border !border-amber-300/40">
       <p className="text-4xl">🏅</p><h3 className="font-black text-xl mt-2">شهادة إتمام ورشة تجريبية</h3>
-      <p className="text-slate-300 mt-2 leading-8">تشهد Warshty ورشتي بأن <b className="text-white">{pass.name}</b> ({pass.grade||'—'}) من <b className="text-white">{pass.school||'—'}</b>، {pass.department||'—'}، أنجز {totalDone} من {totalTasks} مهام في {pass.workshop||pass.spec} ({overall}%)، بإشراف {(pass.supervisors||[]).join('، ')||'المدرسين القائمين على الورشة'}، وولي أمره {pass.guardianName||'—'}.</p>
+      <p className="text-slate-300 mt-2 leading-8">تشهد Warshty ورشتي بأن <b className="text-white">{pass.name}</b> ({pass.grade||'—'}) من <b className="text-white">{pass.school||'—'}</b>، {pass.department||'—'}، أنجز {totalDone} من {totalTasks} مهمة في مدينة الورش وحقق {labTotals.badges} شارة إتقان ({overall}%)، وورشته المحجوزة {pass.workshop||pass.spec}، بإشراف {(pass.supervisors||[]).join('، ')||'المدرسين القائمين على الورشة'}، وولي أمره {pass.guardianName||'—'}.</p>
       {overall<100&&<p className="text-amber-300 text-sm mt-2">أكمل باقي المهام داخل المختبر لتصل الشهادة إلى 100%.</p>}
      </div>
      <div className="flex gap-2"><button className="btn-primary flex-1" onClick={sharePass}>مشاركة / نسخ البطاقة</button>
