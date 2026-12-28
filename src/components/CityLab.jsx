@@ -6,7 +6,9 @@ import {WORKSHOP_DEFS,WORKSHOP_BY_ID,evaluateCode,AI_SAMPLES,aiAccuracy,tracePro
 import {sfx,setMuted} from '../lib/sfx.js';
 
 const PHASES=[['الافتتاحية والمشكلة الواقعية',10],['العرض العملي',20],['التطبيق داخل المحاكي',30],['التقييم والشهادة',15]];
+const LEVEL_TITLES=['متدرب مبتدئ','متدرب نشيط','فني صاعد','محترف الورش','خبير مدينة المهن'];
 const loadLocal=()=>{try{return mergeProgress(JSON.parse(localStorage.getItem('warshty-progress-v2')||'{}'))}catch{return emptyProgress()}};
+const GLASS_DARK='linear-gradient(165deg,rgba(10,22,44,.86),rgba(3,8,18,.80))';
 
 /* ---------- Inline SVG icon set (stroke, currentColor) ---------- */
 const PATHS={
@@ -69,20 +71,119 @@ function CtrlHead({icon,title,hint}){
   <div className="min-w-0"><b className="block text-[17px] leading-7">{title}</b>
   {hint&&<p className="text-slate-400 text-sm leading-6">{hint}</p>}</div></div>}
 
+/* ---------- Portal gate: one workshop entrance arch over the stage ---------- */
+function PortalGate({w,p,active,onEnter}){
+ const done=p?.steps.length||0,earned=!!p?.badge,pct=done*25;
+ const R=25,C=2*Math.PI*R;
+ return <button type="button" onClick={()=>onEnter(w.id)} aria-pressed={active}
+  aria-label={`ادخل ${w.name} — ${done} من 4 مهام${earned?' — شارة الإتقان محققة':''}`}
+  className={'portal-gate group relative shrink-0 snap-center w-[104px] max-sm:w-[94px] overflow-hidden '+
+   'rounded-t-[3rem] rounded-b-[1.1rem] border px-2 pt-3 pb-2.5 text-center text-white backdrop-blur-xl '+
+   'transition-all duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5 '+
+   (active?'portal-gate-active -translate-y-1 scale-[1.05]':'portal-gate-idle opacity-90 hover:opacity-100')}
+  style={{'--c':w.color,
+   borderColor:`color-mix(in srgb, ${w.color} ${active?85:45}%, transparent)`,
+   background:`linear-gradient(180deg, color-mix(in srgb, ${w.color} ${active?34:20}%, rgba(2,6,23,.55)), rgba(2,6,23,.82))`,
+   boxShadow:active?`0 0 0 2px ${w.color}, 0 18px 44px rgba(0,0,0,.5), 0 0 38px color-mix(in srgb, ${w.color} 60%, transparent)`
+    :`0 14px 34px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, ${w.color} 28%, transparent)`}}>
+  <span className="portal-arch pointer-events-none absolute inset-1.5 rounded-t-[2.6rem] rounded-b-[.9rem] border border-white/10" aria-hidden/>
+  {active&&<span className="portal-beam pointer-events-none absolute top-1.5 inset-x-7 h-1 rounded-full animate-pulse"
+   style={{background:w.color,boxShadow:`0 0 14px ${w.color}`}} aria-hidden/>}
+  <span className="portal-ring relative mx-auto grid h-14 w-14 place-items-center" aria-hidden>
+   <svg className="absolute inset-0 -rotate-90" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r={R} fill="rgba(2,6,23,.55)" stroke="rgba(255,255,255,.14)" strokeWidth="4"/>
+    <circle cx="30" cy="30" r={R} fill="none" stroke={earned?'#fbbf24':w.color} strokeWidth="4"
+     strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*(1-pct/100)}
+     style={{transition:'stroke-dashoffset .7s ease',filter:`drop-shadow(0 0 5px ${earned?'#fbbf24':w.color})`}}/>
+   </svg>
+   <span style={{color:earned?'#fcd34d':w.color}}><Icon n={WORKSHOP_ICON[w.id]||'wrench'} size={24}/></span>
+   {earned&&<span className="portal-badge absolute -top-1 -end-1 grid h-6 w-6 place-items-center rounded-full border border-amber-300/70 bg-amber-400/25 text-amber-200">
+    <Icon n="medal" size={13}/></span>}
+  </span>
+  <b className="portal-name mt-1.5 block min-h-10 text-[13px] font-black leading-5">{w.name.replace('ورشة ','')}</b>
+  <small className="block truncate text-[10px] tracking-wide text-slate-400" dir="ltr">{w.en}</small>
+  <span className={'portal-state mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold '+
+    (earned?'border-amber-300/60 bg-amber-400/15 text-amber-100':'border-white/15 bg-slate-950/50 text-slate-200')}>
+   <Icon n={earned?'medal':active?'play':'star'} size={11}/>
+   {earned?'شارة الإتقان':active?'أنت هنا':`${done}/4 • ${p?.points||0} نقطة`}</span>
+  <span className="portal-bar mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
+   <i className="block h-full rounded-full transition-all duration-700"
+    style={{width:pct+'%',background:earned?'linear-gradient(90deg,#f59e0b,#fde68a)':w.color,
+     boxShadow:`0 0 10px ${earned?'#fbbf24':w.color}`}}/></span>
+ </button>}
+
+/* ---------- Trainee avatar standing in the city ---------- */
+function AvatarTrainee({color,level,title,points,xpPct,reduced}){
+ const vest={fill:color,transition:'fill .5s ease'};
+ return <figure className="avatar-trainee pointer-events-none absolute z-30 select-none
+   bottom-28 start-[15%] max-xl:start-[6%] max-lg:bottom-[calc(34dvh+8rem)] max-lg:start-2 max-lg:scale-[.72] max-lg:origin-bottom-right"
+  aria-label={`شخصية المتدرب — المستوى ${level}، ${title}`}>
+  <div className={'avatar-bob '+(reduced?'':'motion-safe:[animation:float_6s_ease-in-out_infinite]')}>
+   <svg viewBox="0 0 160 212" className="h-44 w-auto drop-shadow-[0_18px_28px_rgba(0,0,0,.55)]" aria-hidden="true">
+    <ellipse cx="80" cy="202" rx="47" ry="9" fill="rgba(0,0,0,.45)"/>
+    {/* legs + boots */}
+    <path d="M62 138h15l-2 52H58l4-52Z" fill="#1e3a5f"/><path d="M84 138h15l5 52H87l-3-52Z" fill="#24466e"/>
+    <path d="M52 190h27v10H48a6 6 0 0 1 4-10Z" fill="#0f172a"/><path d="M84 190h27l4 10H84v-10Z" fill="#0f172a"/>
+    {/* raised waving arm (viewer right) */}
+    <path d="M104 92 132 58l11 8-24 36-15-10Z" fill="#0ea5e9"/>
+    <circle cx="139" cy="58" r="10" fill="#f2c49b"/>
+    {/* tool arm (viewer left) holding a wrench */}
+    <path d="M57 92 34 128l12 8 20-32-9-12Z" fill="#0284c7"/>
+    <circle cx="39" cy="135" r="10" fill="#f2c49b"/>
+    <g transform="translate(30 138) rotate(-28)" fill="#cbd5e1">
+     <path d="M6 0a9 9 0 1 0 7 13l3 22 8-2-4-21A9 9 0 0 0 6 0Zm2 7a4.5 4.5 0 1 1 5 4L9 8l-1-1Z"/>
+    </g>
+    {/* torso: shirt + hi-vis vest in the active workshop colour */}
+    <path d="M56 84q24-10 48 0l6 58H50l6-58Z" fill="#0ea5e9"/>
+    <path d="M58 82l18 12v48H50l8-60Z" style={vest}/>
+    <path d="M102 82l-18 12v48h26l-8-60Z" style={vest}/>
+    <path d="M52 112h24v7H51l1-7Zm32 0h24l1 7H84v-7Z" fill="#e2e8f0" opacity=".9"/>
+    <rect x="50" y="140" width="60" height="9" rx="3" fill="#78350f"/>
+    <rect x="56" y="141" width="13" height="13" rx="3" fill="#92400e"/>
+    <rect x="92" y="141" width="13" height="13" rx="3" fill="#92400e"/>
+    {/* head + hard hat */}
+    <circle cx="80" cy="52" r="24" fill="#f2c49b"/>
+    <circle cx="71" cy="52" r="3" fill="#1e293b"/><circle cx="89" cy="52" r="3" fill="#1e293b"/>
+    <path d="M70 63q10 8 20 0" fill="none" stroke="#9a3412" strokeWidth="3.4" strokeLinecap="round"/>
+    <circle cx="62" cy="60" r="4.5" fill="#fb923c" opacity=".55"/><circle cx="98" cy="60" r="4.5" fill="#fb923c" opacity=".55"/>
+    <path d="M53 44a27 27 0 0 1 54 0Z" fill="#fbbf24"/>
+    <rect x="72" y="14" width="16" height="12" rx="5" fill="#f59e0b"/>
+    <rect x="47" y="42" width="66" height="9" rx="4.5" fill="#f59e0b"/>
+    <circle cx="80" cy="35" r="6" fill="#fff7ed"/><circle cx="80" cy="35" r="3.4" fill={color}/>
+   </svg>
+  </div>
+  <figcaption className="avatar-plate glass mx-auto -mt-2 w-44 rounded-3xl px-3.5 py-2.5 text-center backdrop-blur-xl"
+   style={{background:GLASS_DARK,borderColor:`color-mix(in srgb, ${color} 45%, transparent)`}}>
+   <span className="flex items-center justify-center gap-2">
+    <b className="text-[15px] font-black leading-6">بطل الورشة</b>
+    <span className="avatar-level chip chip-gold" dir="ltr">Lv {level}</span></span>
+   <small className="block text-[11px] font-bold text-slate-300">{title} • {points} نقطة خبرة</small>
+   <span className="avatar-xp mt-1.5 block h-2 overflow-hidden rounded-full bg-white/10" role="progressbar"
+    aria-valuenow={xpPct} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مستوى المتدرب">
+    <i className="block h-full rounded-full bg-gradient-to-l from-amber-300 via-amber-400 to-orange-500 transition-all duration-700"
+     style={{width:xpPct+'%'}}/></span>
+  </figcaption>
+ </figure>}
+
 export default function CityLab({performance,reduced,onProgress}){
  const [active,setActive]=useState('software');
+ const [entering,setEntering]=useState(null);
  const [progress,setProgress]=useState(loadLocal);
  const [sim,setSim]=useState({level:0,active:false,value:50});
  const [msg,setMsg]=useState(null);
  const [muted,setMutedState]=useState(localStorage.getItem('warshty-muted')==='1');
  const [phase,setPhase]=useState(0),[seconds,setSeconds]=useState(PHASES[0][1]*60),[running,setRunning]=useState(false);
+ const enterTimer=useRef(null);
  const def=WORKSHOP_BY_ID[active],mine=progress[active]||{steps:[],points:0,badge:false};
  const totals=useMemo(()=>progressTotals(progress),[progress]);
+ const level=Math.min(5,1+Math.floor(totals.points/250));
+ const xpPct=level>=5?100:Math.round((totals.points%250)/250*100);
  useEffect(()=>{setMuted(muted);localStorage.setItem('warshty-muted',muted?'1':'0')},[muted]);
  useEffect(()=>{localStorage.setItem('warshty-progress-v2',JSON.stringify(progress));onProgress?.(totals)},[progress]);
  useEffect(()=>{fetch('/api/progress').then(r=>r.ok?r.json():null).then(d=>{
    if(d?.progress)setProgress(p=>mergeProgress(p,d.progress))}).catch(()=>{})},[]);
  useEffect(()=>{setSim(s=>({...s,level:mine.steps.length,active:false}));setMsg(null)},[active]);
+ useEffect(()=>()=>clearTimeout(enterTimer.current),[]);
  useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(s=>{if(s>0)return s-1;
    setPhase(p=>{const n=Math.min(p+1,3);setSeconds(PHASES[n][1]*60);if(p===3)setRunning(false);return n});return 0}),1000);
    return()=>clearInterval(id)},[running]);
@@ -97,134 +198,188 @@ export default function CityLab({performance,reduced,onProgress}){
    else{sfx.success();setMsg({kind:'ok',text:`أحسنت! أنجزت: ${def.steps[step]} (+25 نقطة)`})}
  };
  const fail=m=>{sfx.error();setMsg({kind:'warn',text:m})};
- const enter=id=>{setActive(id);sfx.click();
+ const enter=id=>{if(id!==active&&!reduced){setEntering(id);
+    clearTimeout(enterTimer.current);enterTimer.current=setTimeout(()=>setEntering(null),950)}
+   setActive(id);sfx.click();
    document.querySelector('#workshop-stage')?.scrollIntoView({behavior:reduced?'auto':'smooth'})};
  const phasePct=Math.round(seconds/(PHASES[phase][1]*60)*100);
- return <section id="lab" className="scroll-mt-32">
-  <div className="flex items-end justify-between gap-3 flex-wrap">
-   <div className="section-head !mb-0">
-    <IconBadge n="city" size={26} className="section-head-badge"/>
-    <div className="min-w-0">
-     <p className="section-kicker">العب واتعلم بإيدك</p>
-     <h2 className="h2">مدينة المهن التطبيقية — 10 ورش تفاعلية</h2>
-     <p className="sub">ادخل أي ورشة واشتغل بإيدك داخل المحاكاة ثلاثية الأبعاد: كود، فرز ذكي، خياطة، صيانة، توصيل دوائر، صياغة، طاقة، طهي، رافعة، وصوبة ذكية.</p>
-    </div></div>
-   <button className={'btn-ghost '+(muted?'toggle-on':'')} aria-pressed={!muted} onClick={()=>setMutedState(!muted)}>
-    <Icon n={muted?'volumeX':'volume'} size={16}/>{muted?'المؤثرات الصوتية: صامتة':'المؤثرات الصوتية: تعمل'}</button>
-  </div>
-  <div className="glass panel-card rounded-[2rem] p-5 mt-6 mb-5">
-   <div className="flex items-center gap-3 flex-wrap">
-    <IconBadge n="medal" size={22} className="icon-badge-gold"/>
-    <div className="leading-tight"><b className="block">ملف مهاراتك</b>
-     <small className="block text-slate-400">{totals.badges}/10 شارات إتقان • {totals.steps}/{totals.total} مهمة منجزة</small></div>
-    <span className="chip chip-gold mr-auto"><Icon n="star" size={14}/>{totals.points} نقطة</span>
-    <span className="chip"><b className="text-cyan-200" dir="ltr">{totals.percent}%</b> إنجاز المدينة</span>
+ return <section id="lab" className="city-stage-wrap relative w-[100vw] max-w-none mx-[calc(50%-50vw)]"
+   aria-label="مدينة المهن التطبيقية — عشر ورش تفاعلية ثلاثية الأبعاد">
+  {/* ===== Immersive full-screen 3D city game stage ===== */}
+  <div id="workshop-stage"
+   className="city-stage relative isolate h-[100dvh] min-h-[660px] max-lg:min-h-[740px] scroll-mt-28 overflow-hidden bg-[#050B18]">
+   {/* 3D viewport fills the whole stage (UnityCanvas/Lab3D stretched, untouched) */}
+   <div className={'stage-viewport absolute inset-0 z-0 [&>div]:h-full! [&>div]:rounded-none! '+
+     '[&>div>div:first-child]:h-full! [&>div>div:first-child]:rounded-none! '+
+     '[&>div>div>div:last-child]:bottom-44! [&>div>button]:absolute [&>div>button]:z-30 '+
+     '[&>div>button]:start-4 [&>div>button]:bottom-40 [&>div>button]:backdrop-blur '+
+     'max-lg:[&>div>button]:bottom-auto max-lg:[&>div>button]:top-64'}>
+    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
    </div>
-   <div className="progress-track progress-lg mt-4" role="progressbar" aria-valuenow={totals.percent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مدينة الورش">
-    <i style={{width:totals.percent+'%'}}/></div>
-   <div className="flex gap-2 flex-wrap mt-4">{WORKSHOP_DEFS.map(w=>{
-    const earned=!!progress[w.id]?.badge;
-    return <span key={w.id} title={w.badge} className={'chip '+(earned?'chip-gold':'chip-dim')}>
-     <Icon n={earned?'medal':'lock'} size={13}/>{w.badge.replace('شارة ','')}</span>})}</div>
+   {/* colour wash + vignette over the 3D city */}
+   <div className="stage-vignette pointer-events-none absolute inset-0 z-10 transition-all duration-700" aria-hidden
+    style={{background:`radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, ${def.color} 14%, transparent), transparent 65%),`+
+     'linear-gradient(180deg, rgba(3,8,18,.62), transparent 24%, transparent 58%, rgba(3,8,18,.78))'}}/>
+   {/* portal-enter flash transition */}
+   {entering&&<div key={entering} className="portal-flash pointer-events-none absolute inset-0 z-20 animate-fade-in" aria-hidden
+     style={{background:`radial-gradient(circle at 50% 55%, color-mix(in srgb, ${def.color} 42%, transparent), transparent 62%)`}}>
+    <span className="absolute start-1/2 top-[55%] h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 animate-ping"
+     style={{borderColor:def.color}}/></div>}
+   {/* city XP bar pinned to the very top of the stage */}
+   <div className="stage-xp absolute inset-x-0 top-0 z-40 h-1.5 bg-white/10" role="progressbar"
+    aria-valuenow={totals.percent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم إنجاز مدينة الورش">
+    <i className="block h-full bg-gradient-to-l from-cyan-300 via-teal-300 to-amber-300 transition-all duration-700"
+     style={{width:totals.percent+'%'}}/></div>
+
+   {/* ===== HUD top bar ===== */}
+   <header className="stage-hud absolute inset-x-0 top-0 z-30 flex flex-wrap items-start justify-between gap-3 px-4 pt-5 sm:px-6">
+    <div className="hud-title glass flex items-center gap-3 rounded-3xl px-4 py-3 backdrop-blur-xl"
+     style={{background:GLASS_DARK}}>
+     <IconBadge n="city" size={26} className="section-head-badge"/>
+     <div className="min-w-0">
+      <h2 className="text-xl font-black leading-7 sm:text-2xl">مدينة المهن التطبيقية</h2>
+      <p className="hidden text-xs font-bold text-slate-300 sm:block">
+       اختر بوابة من بوابات الورش العشر وادخل اشتغل بإيدك داخل المدينة ثلاثية الأبعاد</p>
+     </div>
+    </div>
+    <div className="hud-chips flex flex-wrap items-center gap-2">
+     <span className="hud-chip chip chip-gold"><Icon n="star" size={14}/>{totals.points} نقطة</span>
+     <span className="hud-chip chip"><Icon n="medal" size={14} className="text-amber-300"/>
+      {totals.badges}/10 شارات</span>
+     <span className="hud-chip chip max-md:hidden"><Icon n="checkCircle" size={14} className="text-emerald-300"/>
+      {totals.steps}/{totals.total} مهمة • <b className="text-cyan-200" dir="ltr">{totals.percent}%</b></span>
+     <button type="button" className={'hud-chip hud-mute btn-ghost '+(muted?'toggle-on':'')}
+      aria-pressed={!muted} aria-label={muted?'تشغيل المؤثرات الصوتية':'كتم المؤثرات الصوتية'}
+      onClick={()=>setMutedState(!muted)}>
+      <Icon n={muted?'volumeX':'volume'} size={16}/>
+      <span className="max-sm:hidden">{muted?'الصوت: صامت':'الصوت: يعمل'}</span></button>
+    </div>
+   </header>
+
+   {/* ===== Workshop portal gates over the city ===== */}
+   <nav className="portal-row scrollbar-none absolute inset-x-0 top-24 z-30 flex snap-x gap-2.5 overflow-x-auto px-4 pb-3 pt-1
+     max-sm:top-[7.5rem] lg:justify-center" aria-label="بوابات الورش العشر">
+    {WORKSHOP_DEFS.map(w=><PortalGate key={w.id} w={w} p={progress[w.id]}
+     active={active===w.id} onEnter={enter}/>)}
+   </nav>
+
+   {/* ===== Trainee avatar in the city ===== */}
+   <AvatarTrainee color={def.color} level={level} title={LEVEL_TITLES[level-1]}
+    points={totals.points} xpPct={xpPct} reduced={reduced}/>
+
+   {/* ===== Floating glass quest panel: tasks + workshop timer ===== */}
+   <aside className="quest-panel glass panel-card scrollbar-thin absolute z-30 overflow-y-auto rounded-[1.6rem] p-4 backdrop-blur-xl
+     end-4 top-[17rem] bottom-32 w-[330px] max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-28 max-lg:max-h-[34dvh] max-lg:w-auto"
+    style={{background:GLASS_DARK,borderColor:`color-mix(in srgb, ${def.color} 38%, transparent)`}}
+    aria-label={`مهام ${def.name} ومؤقت الورشة`}>
+    <div className="quest-head flex items-center gap-2.5">
+     <span className="detail-icon"><Icon n="list" size={16}/></span>
+     <b className="leading-6">مهام {def.name}</b>
+     <b className="mr-auto" dir="ltr" style={{color:def.color}}>{mine.steps.length*25}%</b></div>
+    <div className="progress-track mt-3" role="progressbar" aria-valuenow={mine.steps.length*25}
+     aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مهام الورشة">
+     <i style={{width:(mine.steps.length*25)+'%',background:def.color}}/></div>
+    <ol className="quest-tasks mt-3.5 space-y-2">{def.steps.map((t,i)=>{
+     const done=mine.steps.includes(i),current=!done&&mine.steps.length===i;
+     return <li key={t} className={'task-item '+(done?'task-done':current?'task-current':'task-todo')}>
+      <span className="task-state" aria-hidden>
+       {done?<Icon n="check" size={15}/>:current?<Icon n="play" size={13}/>:<span className="task-num">{i+1}</span>}</span>
+      <span className={'min-w-0 '+(done?'line-through text-slate-400':'')}>
+       <b className="block text-[11px] tracking-wide text-slate-400">خطوة {i+1}{current?' • دورك دلوقتي':''}</b>{t}</span>
+      {done&&<span className="chip chip-ok mr-auto">+25</span>}
+     </li>})}</ol>
+    <div className={'badge-panel quest-badge mt-3.5 flex items-center gap-3 '+(mine.badge?'badge-earned':'')}
+     style={{textAlign:'start',padding:'12px 14px'}}>
+     <IconBadge n={mine.badge?'medal':'lock'} size={26}
+      className={mine.badge?'icon-badge-gold icon-badge-amber':''}/>
+     <span className="min-w-0">
+      <b className="block leading-6">{def.badge}</b>
+      <small className="text-slate-300">{mine.badge?'مضافة إلى ملف مهاراتك':'أكمل المهام الأربع لفتحها'}</small>
+      {!mine.badge&&<span className="mt-1.5 flex gap-1.5" aria-hidden>
+       {def.steps.map((_,i)=><span key={i} className={'tour-dot '+(mine.steps.includes(i)?'tour-dot-on':'')}/>)}</span>}
+     </span>
+    </div>
+    <div className="quest-timer mt-4 border-t border-white/10 pt-4">
+     <div className="flex items-center gap-2.5">
+      <span className="detail-icon"><Icon n="timer" size={16}/></span>
+      <b>مؤقت الورشة</b>
+      <span className={'status-pill mr-auto '+(running?'status-on status-pill-on':'status-off status-pill-off')}>
+       <span className={'status-dot '+(running?'status-dot-on':'')} aria-hidden/>{running?'شغال':'واقف'}</span></div>
+     <p className="timer-display" dir="ltr" style={{fontSize:'2.1rem'}}>
+      {String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
+     <div className="progress-track" aria-hidden><i style={{width:phasePct+'%'}}/></div>
+     <div className="mt-3 space-y-1 text-sm">{PHASES.map((p,i)=>
+      <p key={p[0]} className={'phase-row '+(i===phase?'phase-current':i<phase?'phase-done':'')}>
+       <span className="phase-state" aria-hidden>
+        {i<phase?<Icon n="check" size={12}/>:i===phase?<Icon n="play" size={10}/>:<span className="task-num">{i+1}</span>}</span>
+       <span className="flex-1">{p[0]}</span><span className="text-slate-400">{p[1]} د</span></p>)}</div>
+     <div className="mt-3.5 flex gap-2">
+      <button type="button" className="btn-primary flex-1" onClick={()=>setRunning(!running)}>
+       <Icon n={running?'pause':'play'} size={16}/>{running?'إيقاف':'ابدأ'}</button>
+      <button type="button" className="btn-ghost"
+       onClick={()=>{setPhase(0);setSeconds(PHASES[0][1]*60);setRunning(false)}}>
+       <Icon n="reset" size={16}/>تصفير</button></div>
+    </div>
+   </aside>
+
+   {/* ===== Skills / badges inventory hotbar ===== */}
+   <nav className="hotbar scrollbar-none absolute bottom-14 start-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2
+     gap-2 overflow-x-auto rounded-[1.4rem] border border-white/15 px-2.5 py-2 shadow-2xl backdrop-blur-xl
+     max-lg:bottom-12" style={{background:'rgba(3,8,18,.72)'}}
+    aria-label="حقيبة المهارات والشارات — اختر ورشة">
+    {WORKSHOP_DEFS.map((w,i)=>{const p=progress[w.id],done=p?.steps.length||0,earned=!!p?.badge,isActive=active===w.id;
+     return <button key={w.id} type="button" onClick={()=>enter(w.id)} aria-pressed={isActive}
+      title={`${w.badge} — ${done}/4 مهام`}
+      aria-label={`${w.name} — ${earned?'شارة الإتقان محققة':done+' من 4 مهام'}`}
+      className={'hotbar-slot relative grid h-14 w-12 shrink-0 place-items-center rounded-2xl border transition-all duration-300 '+
+       'hover:-translate-y-1 '+(isActive?'hotbar-slot-active -translate-y-1.5 scale-110':earned?'hotbar-slot-earned':'hotbar-slot-idle')}
+      style={{'--c':w.color,
+       borderColor:earned?'rgba(251,191,36,.65)':`color-mix(in srgb, ${w.color} ${isActive?90:38}%, transparent)`,
+       background:earned?'linear-gradient(165deg,rgba(251,191,36,.28),rgba(3,8,18,.7))'
+        :`linear-gradient(165deg, color-mix(in srgb, ${w.color} ${isActive?34:16}%, rgba(3,8,18,.65)), rgba(3,8,18,.75))`,
+       boxShadow:isActive?`0 0 0 2px ${w.color}, 0 12px 28px rgba(0,0,0,.5), 0 0 24px color-mix(in srgb, ${w.color} 55%, transparent)`
+        :'0 8px 20px rgba(0,0,0,.4)',
+       color:earned?'#fcd34d':w.color,opacity:done===0&&!isActive?.72:1}}>
+      <span className="hotbar-key absolute end-1 top-0.5 text-[9px] font-black text-slate-400" dir="ltr" aria-hidden>
+       {(i+1)%10}</span>
+      <Icon n={earned?'medal':WORKSHOP_ICON[w.id]||'wrench'} size={22}/>
+      <span className="hotbar-pips absolute bottom-1.5 flex gap-1" aria-hidden>
+       {w.steps.map((_,k)=><i key={k} className="block h-1 w-1.5 rounded-full"
+        style={{background:k<done?(earned?'#fbbf24':w.color):'rgba(255,255,255,.22)'}}/>)}</span>
+     </button>})}
+   </nav>
   </div>
-  <div className="flex items-center gap-2 flex-wrap mb-3 text-sm text-slate-300">
-   <span className="chip"><Icon n="city" size={14} className="text-cyan-300"/>خريطة المدينة</span>
-   <span>اضغط أي مبنى للدخول إلى ورشته، وكل ورشة فيها 4 مهام وشارة إتقان.</span>
-   <span className="chip mr-auto"><Icon n="checkCircle" size={14} className="text-emerald-300"/>
-    {WORKSHOP_DEFS.filter(w=>progress[w.id]?.badge).length}/10 ورش مكتملة</span>
-  </div>
-  {/* City hub map */}
-  <div className="city-map glass rounded-[2rem] p-4 mb-6" role="navigation" aria-label="خريطة مدينة الورش">
-   <div className="city-road" aria-hidden/>
-   {WORKSHOP_DEFS.map((w,i)=>{const p=progress[w.id];
-    const done=p?.steps.length||0;
-    return <button key={w.id} onClick={()=>enter(w.id)} aria-pressed={active===w.id}
-     aria-label={`${w.name} — ${done} من 4 مهام${p?.badge?' — شارة الإتقان محققة':''}`}
-     className={'city-building '+(active===w.id?'active':'')} style={{'--c':w.color}}>
-     <span className="city-roof" aria-hidden/>
-     <span className="city-icon"><Icon n={WORKSHOP_ICON[w.id]||'wrench'} size={30}/></span>
-     <b className="block mt-2 leading-6">{w.name.replace('ورشة ','')}</b>
-     <small className="block text-slate-400 tracking-wide" dir="ltr">{w.en}</small>
-     <span className="city-windows" aria-hidden>{Array.from({length:8}).map((_,k)=>
-      <i key={k} className={k<done*2?'lit':''}/>)}</span>
-     <span className={'chip city-chip '+(p?.badge?'chip-gold':'')}>
-      <Icon n={p?.badge?'medal':'star'} size={12}/>
-      {p?.badge?'شارة الإتقان':`${done}/4 مهام • ${p?.points||0} نقطة`}</span>
-     <span className="city-bar"><i style={{width:(done*25)+'%'}}/></span>
-    </button>})}
-  </div>
-  <div id="workshop-stage" className="grid lg:grid-cols-[1fr_340px] gap-4 scroll-mt-32">
-   <div>
-    <div className="glass panel-card workshop-head rounded-[2rem] p-4 mb-4 flex items-center gap-4 flex-wrap">
+
+  {/* ===== Floating glass control sheet docked over the stage foot ===== */}
+  <div className="stage-sheet glass panel-card relative z-40 mx-auto -mt-10 w-[min(72rem,calc(100%-2rem))]
+    rounded-[2rem] p-5 backdrop-blur-xl transition-colors duration-500 sm:p-7"
+   style={{background:GLASS_DARK,borderColor:`color-mix(in srgb, ${def.color} 38%, transparent)`,
+    boxShadow:`0 30px 80px rgba(0,0,0,.55), 0 0 44px color-mix(in srgb, ${def.color} 22%, transparent)`}}>
+   <span className="sheet-grab mx-auto mb-4 block h-1.5 w-16 rounded-full bg-white/25" aria-hidden/>
+   <div key={active} className={reduced?'':'animate-fade-up'}>
+    <div className="workshop-head sheet-head mb-5 flex flex-wrap items-center gap-4">
      <IconBadge n={WORKSHOP_ICON[active]||'wrench'} size={34} className="workshop-badge"
       style={{'--c':def.color}}/>
      <div className="min-w-0 flex-1">
       <p className="section-kicker" dir="ltr">{def.en}</p>
-      <h3 className="font-black text-2xl leading-9">{def.name}</h3>
-      <p className="text-slate-300 text-sm leading-7">{def.desc}</p></div>
+      <h3 className="text-2xl font-black leading-9">{def.name}</h3>
+      <p className="text-sm leading-7 text-slate-300">{def.desc}</p></div>
      <div className="flex flex-col items-end gap-2 max-md:items-start">
-      <span className="chip" dir="ltr"><Icon n="cpu" size={13}/>Unity: {def.scene}</span>
-      <span className="chip"><Icon n="list" size={13} className="text-cyan-300"/>
+      <span className="hud-chip chip" dir="ltr"><Icon n="cpu" size={13}/>Unity: {def.scene}</span>
+      <span className="hud-chip chip"><Icon n="list" size={13} className="text-cyan-300"/>
        {mine.steps.length}/4 مهام • {mine.points} نقطة</span>
+      <span className={'hud-chip chip '+(mine.badge?'chip-gold':'chip-dim')}>
+       <Icon n={mine.badge?'medal':'lock'} size={13}/>{def.badge}</span>
      </div>
     </div>
-    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
-    <div className="glass panel-card rounded-[2rem] p-5 mt-4">
-     <WorkshopControls key={active} id={active} steps={mine.steps} complete={complete} fail={fail} setSim={setSim} setMsg={setMsg}/>
-     {msg&&<p className={'result-panel mt-5 flex items-center gap-2.5 font-bold '+
-       (msg.kind==='warn'?'result-warn text-amber-200':msg.kind==='badge'?'result-gold text-amber-100':'result-ok text-emerald-200')}
-       role="status">
-      <Icon n={msg.kind==='warn'?'alert':msg.kind==='badge'?'medal':'checkCircle'} size={19}/>{msg.text}</p>}
-    </div>
+    <WorkshopControls key={active} id={active} steps={mine.steps} complete={complete} fail={fail} setSim={setSim} setMsg={setMsg}/>
+    {msg&&<p className={'result-panel mt-5 flex items-center gap-2.5 font-bold '+
+      (msg.kind==='warn'?'result-warn result-panel-warn text-amber-200'
+       :msg.kind==='badge'?'result-gold result-panel-gold text-amber-100'
+       :'result-ok result-panel-ok text-emerald-200')}
+      role="status">
+     <Icon n={msg.kind==='warn'?'alert':msg.kind==='badge'?'medal':'checkCircle'} size={19}/>{msg.text}</p>}
    </div>
-   <aside className="space-y-4">
-    <div className="glass panel-card rounded-[2rem] p-5 lg:sticky lg:top-32">
-     <div className="flex items-center gap-2.5">
-      <span className="detail-icon"><Icon n="list" size={16}/></span>
-      <b className="leading-6">مهام {def.name}</b>
-      <b className="mr-auto text-cyan-200" dir="ltr">{mine.steps.length*25}%</b></div>
-     <div className="progress-track mt-3" role="progressbar" aria-valuenow={mine.steps.length*25}
-      aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مهام الورشة">
-      <i style={{width:(mine.steps.length*25)+'%',background:def.color}}/></div>
-     <ol className="space-y-2 mt-4">{def.steps.map((t,i)=>{
-      const done=mine.steps.includes(i),current=!done&&mine.steps.length===i;
-      return <li key={t} className={'task-item '+(done?'task-done':current?'task-current':'task-todo')}>
-       <span className="task-state" aria-hidden>
-        {done?<Icon n="check" size={15}/>:current?<Icon n="play" size={13}/>:<span className="task-num">{i+1}</span>}</span>
-       <span className={'min-w-0 '+(done?'line-through text-slate-400':'')}>
-        <b className="text-[11px] block tracking-wide text-slate-400">خطوة {i+1}{current?' • دورك دلوقتي':''}</b>{t}</span>
-       {done&&<span className="chip chip-ok mr-auto !py-0.5">+25</span>}
-      </li>})}</ol>
-     <div className={'badge-panel mt-4 '+(mine.badge?'badge-earned':'')}>
-      <IconBadge n={mine.badge?'medal':'lock'} size={30}
-       className={mine.badge?'icon-badge-gold mx-auto':'mx-auto'}/>
-      <b className="block mt-3">{def.badge}</b>
-      <small className="text-slate-300">{mine.badge?'مضافة إلى ملفك داخل الجلسة':'أكمل المهام الأربع لفتحها'}</small>
-      {!mine.badge&&<div className="flex justify-center gap-1.5 mt-3" aria-hidden>
-       {def.steps.map((_,i)=><span key={i} className={'tour-dot '+(mine.steps.includes(i)?'tour-dot-on':'')}/>)}</div>}
-     </div>
-     <div className="border-t border-white/10 pt-5 mt-5">
-      <div className="flex items-center gap-2.5">
-       <span className="detail-icon"><Icon n="timer" size={16}/></span>
-       <b>مؤقت الورشة</b>
-       <span className={'status-pill mr-auto '+(running?'status-on':'status-off')}>
-        <span className="status-dot" aria-hidden/>{running?'شغال':'واقف'}</span></div>
-      <p className="timer-display" dir="ltr">
-       {String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
-      <div className="progress-track" aria-hidden><i style={{width:phasePct+'%'}}/></div>
-      <div className="space-y-1.5 text-sm mt-4">{PHASES.map((p,i)=>
-       <p key={p[0]} className={'phase-row '+(i===phase?'phase-current':i<phase?'phase-done':'')}>
-        <span className="phase-state" aria-hidden>
-         {i<phase?<Icon n="check" size={12}/>:i===phase?<Icon n="play" size={10}/>:<span className="task-num">{i+1}</span>}</span>
-        <span className="flex-1">{p[0]}</span><span className="text-slate-400">{p[1]} د</span></p>)}</div>
-      <div className="flex gap-2 mt-4">
-       <button className="btn-primary flex-1 !py-3" onClick={()=>setRunning(!running)}>
-        <Icon n={running?'pause':'play'} size={16}/>{running?'إيقاف':'ابدأ'}</button>
-       <button className="btn-ghost !py-3" onClick={()=>{setPhase(0);setSeconds(PHASES[0][1]*60);setRunning(false)}}>
-        <Icon n="reset" size={16}/>تصفير</button></div>
-     </div>
-    </div>
-   </aside>
   </div>
  </section>
 }

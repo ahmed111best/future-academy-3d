@@ -55,6 +55,12 @@ const PATHS={
  trash:<><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></>,
  userPlus:<><circle cx="10" cy="8.5" r="3.5"/><path d="M4 20c.6-3.4 3-5 6-5 1.6 0 3 .5 4 1.4M18.5 14v6M15.5 17h6"/></>,
  eye:<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></>,
+ gamepad:<><path d="M7 8h10a5 5 0 0 1 5 5c0 2.8-2.2 5-4.8 5-1.5 0-2.7-.7-3.7-1.8H10.5C9.5 17.3 8.3 18 6.8 18 4.2 18 2 15.8 2 13a5 5 0 0 1 5-5Z"/><path d="M7.5 11v4M5.5 13h4M16.5 11h.01M18.5 13.5h.01"/></>,
+ home:<><path d="m4 11 8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-5h4v5"/></>,
+ close:<path d="m6 6 12 12M18 6 6 18"/>,
+ flame:<path d="M12 3c.8 3.2-.6 5-2 6.6C8.7 11 8 12.3 8 14a4.5 4.5 0 0 0 9 0c0-1.2-.5-2.4-1.2-3.4-.4 1-1 1.7-1.8 2.1.3-3-.6-6.7-2-9.7Z"/>,
+ crown:<path d="m4 8 4 3.5L12 5l4 6.5L20 8l-1.6 10H5.6L4 8Z"/>,
+ cpu:<><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></>,
  layers:<><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></>,
 };
 function Icon({n,size=18,className=''}){
@@ -76,6 +82,31 @@ function Detail({icon,label,value}){
   <span className="detail-icon"><Icon n={icon} size={16}/></span>
   <span className="min-w-0"><small className="block text-[11px] tracking-wide text-slate-400">{label}</small>
   <b className="block leading-6 break-words">{value}</b></span></div>}
+
+
+/* ---------- Game HUD trainee character (inline SVG) ---------- */
+function TraineeAvatar({size=54}){
+ return <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="شخصية المتدرب"
+  className="hud-avatar-char shrink-0">
+  <circle cx="32" cy="32" r="30" fill="#0e2a3f"/>
+  <circle cx="32" cy="32" r="30" fill="none" stroke="#22d3ee" strokeOpacity=".45" strokeWidth="2"/>
+  <path d="M14 58c2-9 9-13 18-13s16 4 18 13Z" fill="#f59e0b"/>
+  <path d="M26 46l6 8 6-8-2.5-1.6h-7L26 46Z" fill="#0f766e"/>
+  <path d="M20 58l5-11M44 58l-5-11" stroke="#b45309" strokeWidth="3" strokeLinecap="round"/>
+  <circle cx="32" cy="31" r="12" fill="#f2c79b"/>
+  <path d="M19 29a13 13 0 0 1 26 0Z" fill="#fbbf24"/>
+  <rect x="17" y="28" width="30" height="4.5" rx="2.2" fill="#d97706"/>
+  <rect x="29" y="15.5" width="6" height="8" rx="2" fill="#f59e0b"/>
+  <circle cx="27.5" cy="34" r="1.7" fill="#1f2937"/><circle cx="36.5" cy="34" r="1.7" fill="#1f2937"/>
+  <path d="M28 39.5c1.2 1.4 2.6 2 4 2s2.8-.6 4-2" fill="none" stroke="#92400e" strokeWidth="2" strokeLinecap="round"/>
+  <circle cx="23.5" cy="37.5" r="2" fill="#f59e0b" opacity=".45"/><circle cx="40.5" cy="37.5" r="2" fill="#f59e0b" opacity=".45"/>
+ </svg>}
+const ENGINES=[
+ ['Godot','محرك Godot — نسخة الورشة','engines/godot/index.html','gamepad'],
+ ['PlayCanvas','محرك PlayCanvas — نسخة الويب','engines/playcanvas/index.html','cpu'],
+ ['Unity','محرك Unity WebGL — البناء الكامل','unity-build/build/index.html','puzzle']];
+const VIEW_HASH={city:'lab',guide:'guide',schools:'schools',booking:'booking',bookings:'bookings',admin:'admin'};
+const HASH_VIEW={lab:'city',guide:'guide',schools:'schools',booking:'booking',bookings:'bookings',admin:'admin'};
 
 export default function App(){
  const [labTotals,setLabTotals]=useState({steps:0,total:40,points:0,badges:0,percent:0});
@@ -110,82 +141,159 @@ export default function App(){
  const setF=(k,v)=>{setForm(f=>({...f,[k]:v}));setFormErrors(e=>({...e,[k]:undefined}))};
  const sharePass=async()=>{if(!pass)return;const text=`بطاقة دخول ورشة Warshty ورشتي\nالطالب: ${pass.name} • ${pass.grade||''}\nالمدرسة: ${pass.school||'—'} • القسم: ${pass.department||'—'}\nالورشة: ${pass.workshop||pass.spec}\nالمدرسون القائمون: ${(pass.supervisors||[]).join('، ')||'—'}\nولي الأمر: ${pass.guardianName||'—'} ${pass.guardianPhone||''}\nالكود: ${pass.code}`;
    if(navigator.share)await navigator.share({title:'بطاقة دخول 3D',text}).catch(()=>{});else await navigator.clipboard?.writeText(text)};
- const tourSteps=[['#hero','ابدأ من هنا واختر دورك'],['#lab','ادخل الورشة واضغط العناصر المضيئة'],['#guide','اقلب البطاقات لتعرف نظام الدراسة'],['#schools','فلتر المدارس وقارن بينها'],['#booking','احجز واصدر بطاقتك وشهادتك']];
- const navItems=[['#lab','مدينة الورش','city'],['#guide','الدليل','book'],['#schools','المدارس','map'],['#booking','الحجز','ticket'],
-  ...(me&&me.role!=="student"?[['#bookings','الحجوزات','layers']]:[]),
-  ...(me?.role==="admin"?[['#admin','الأدمن','shield']]:[])];
- return <div className="min-h-screen text-white">
+ const [view,setView]=useState(()=>HASH_VIEW[location.hash.replace('#','')]||'city');
+ const [enginesOpen,setEnginesOpen]=useState(false);
+ const go=v=>{setView(v);setEnginesOpen(false);
+   history.replaceState(null,'','#'+VIEW_HASH[v]);
+   window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})};
+ useEffect(()=>{const onHash=()=>{const v=HASH_VIEW[location.hash.replace('#','')];if(v)setView(v)};
+   addEventListener('hashchange',onHash);return()=>removeEventListener('hashchange',onHash)},[]);
+ useEffect(()=>{if(!me)return;
+   if(view==='admin'&&me.role!=='admin')setView('city');
+   if(view==='bookings'&&me.role==='student')setView('city')},[me,view]);
+ const level=Math.floor(labTotals.points/250)+1;
+ const xpInLevel=labTotals.points%250,xpPct=Math.round(xpInLevel/250*100),xpToNext=250-xpInLevel;
+ const tourSteps=[['city','دي مدينة الورش — بيتك في اللعبة، اختر دورك من الدوك الجانبي'],
+  ['city','ادخل أي ورشة واضغط العناصر المضيئة واجمع النقاط والشارات'],
+  ['guide','اقلب البطاقات لتعرف نظام الدراسة وافحص أهليتك'],
+  ['schools','فلتر المدارس وقارن بينها قبل ما تختار'],
+  ['booking','احجز ورشتك واصدر بطاقتك وشهادتك']];
+ const startTour=()=>{setTour(1);go('city')};
+ const navItems=[['city','مدينة الورش','city'],['guide','الدليل','book'],['schools','المدارس','map'],['booking','الحجز','ticket'],
+  ...(me&&me.role!=="student"?[['bookings','الحجوزات','layers']]:[]),
+  ...(me?.role==="admin"?[['admin','الأدمن','shield']]:[])];
+ const viewCls=(v,extra='')=>'view-panel '+(view===v?'view-enter view-active block ':'view-hidden hidden ')+extra;
+ return <div className="game-shell min-h-screen text-white">
  <Background3D performance={perf} reduced={reduced}/>
- <header className="site-header fixed top-0 inset-x-0 z-40 backdrop-blur-xl bg-[#0B1120]/70 border-b border-white/10">
-  <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
-   <a href="#hero" className="flex items-center gap-3 group">
-    <span className="logo-mark"><Icon n="gear" size={24}/></span>
-    <span className="leading-tight">
-     <span className="block font-black text-lg tracking-tight" dir="ltr">Warshty <span className="gradient-text">ورشتي</span></span>
-     <span className="block text-[11px] text-slate-400">مدارس التكنولوجيا التطبيقية • 3D</span>
-    </span></a>
-   <nav className="flex gap-1 text-sm max-lg:hidden" aria-label="التنقل الرئيسي">
-    {navItems.map(([href,label,icon])=><a key={href} href={href} className="nav-link"><Icon n={icon} size={15}/>{label}</a>)}
-   </nav>
-   <div className="mr-auto flex gap-2 flex-wrap items-center">
-    <select aria-label="الدور" value={role} onChange={e=>setRole(e.target.value)} className="input !w-auto !py-1.5">
-     <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
-    <button className={'btn-ghost !py-1.5 '+(perf?'toggle-on':'')} aria-pressed={perf} onClick={()=>setPerf(!perf)}>
-     <Icon n="bolt" size={15}/>{perf?'وضع الأداء: يعمل':'وضع الأداء'}</button>
-    <button className={'btn-ghost !py-1.5 '+(reduced?'toggle-on':'')} aria-pressed={reduced} onClick={()=>setReduced(!reduced)}>
-     <Icon n="eye" size={15}/>{reduced?'الحركة: مخفضة':'تقليل الحركة'}</button>
-    <button className="btn-ghost !py-1.5" onClick={()=>{setTour(1);document.querySelector('#hero')?.scrollIntoView({behavior:'smooth'})}}>
-     <Icon n="compass" size={15}/>جولة</button>
-    {me?.role==='admin'&&<a href="#admin" className="btn-primary !py-1.5"><Icon n="shield" size={15}/>لوحة الأدمن</a>}
-    {me&&<span className="user-chip glass">
-     <span className="avatar-dot" aria-hidden>{(me.name||'؟').trim().charAt(0)}</span>
-     <span className="leading-tight"><b className="block text-[13px]">{me.name}</b>
-     <small className="block text-[11px] text-slate-400">{me.roleAr}{locked?' • الورشة مقفولة':''}</small></span>
-     {locked&&<Icon n="lock" size={14} className="text-rose-300"/>}</span>}
-    <button className="btn-ghost !py-1.5" onClick={logout}><Icon n="logout" size={15}/>تسجيل الخروج</button>
-   </div>
-   <nav className="hidden max-lg:flex gap-1 text-sm w-full overflow-x-auto pb-1" aria-label="التنقل">
-    {navItems.map(([href,label,icon])=><a key={href} href={href} className="nav-link whitespace-nowrap"><Icon n={icon} size={15}/>{label}</a>)}
-   </nav>
-  </div></header>
 
- <main className="max-w-7xl mx-auto px-4 pt-32 max-lg:pt-44 pb-20 space-y-24">
- <section id="hero" className="hero relative text-center py-16 px-4 rounded-[2.5rem] overflow-hidden">
-  <div className="hero-orb hero-orb-a" aria-hidden/><div className="hero-orb hero-orb-b" aria-hidden/>
-  <div className="hero-grid" aria-hidden/>
-  <div className="relative">
-  <p className="chip hero-chip"><span className="live-dot" aria-hidden/>
-   مصنع ومختبر افتراضي ثلاثي الأبعاد
-   <span className="text-slate-400" dir="ltr">Virtual Industrial Metaverse</span></p>
-  <h1 className="hero-title text-6xl max-md:text-4xl font-black leading-[1.15] mt-7">
-   عِش تجربة التدريب العملي<br/>
-   <span className="gradient-text">ثلاثي الأبعاد</span> لمدارس<br className="max-md:hidden"/>
-   التكنولوجيا التطبيقية</h1>
-  <p className="text-slate-300 text-lg max-w-2xl mx-auto mt-6 leading-9">
-   ادخل كـ<b className="text-cyan-200">{role}</b> إلى ورش حقيقية من منزلك: جرّب المعدات بيدك،
-   أنجز مهام تفاعلية، واحصل على بطاقة دخول وشهادة تجريبية.</p>
-  <div className="flex gap-3 justify-center mt-9 flex-wrap">
-   <a href="#lab" className="btn-primary hero-cta"><Icon n="city" size={19}/>ادخل مدينة الورش التفاعلية</a>
-   <a href="#schools" className="btn-ghost hero-cta"><Icon n="map" size={19}/>استكشف المدارس والتخصصات</a></div>
-  <div className="flex gap-2 justify-center mt-7 flex-wrap">
-   {[['gradCap','دبلوم دولي'],['trophy','مكافآت أثناء التدريب'],['users','أولوية التعيين بالشركات الشريكة'],['wrench','70% تدريب عملي بالمصانع']].map(([icon,label])=>
-   <span key={label} className="chip"><Icon n={icon} size={15} className="text-cyan-300"/>{label}</span>)}
+ {/* ===== Side dock (RTL: right) ===== */}
+ <aside className="dock dock-side fixed right-3 top-3 bottom-3 z-50 w-[92px] max-lg:hidden print:hidden
+   flex flex-col items-center gap-1.5 py-3 px-2 rounded-[1.75rem] backdrop-blur-xl bg-slate-900/65
+   border border-white/10 shadow-2xl" aria-label="دوك التنقل">
+  <button onClick={()=>go('city')} className="dock-logo flex flex-col items-center gap-1 mb-1 group relative"
+   aria-label="Warshty ورشتي — مدينة الورش">
+   <span className="logo-mark"><Icon n="gear" size={24}/></span>
+   <span className="leading-none text-center">
+    <span className="block font-black text-[13px]" dir="ltr">Warshty</span>
+    <span className="block text-[11px] gradient-text font-bold mt-0.5">ورشتي</span></span>
+   <span className="dock-tooltip pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap rounded-xl bg-slate-900/95 border border-white/15 px-2.5 py-1.5 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition z-[60] shadow-xl">مدينة الورش — الرئيسية</span>
+  </button>
+  <span className="dock-divider w-10 border-t border-white/10 my-1" aria-hidden/>
+  <nav className="dock-nav flex flex-col items-stretch gap-1 w-full" aria-label="التنقل الرئيسي">
+   {navItems.map(([v,label,icon])=>
+   <button key={v} onClick={()=>go(v)} aria-current={view===v?'page':undefined}
+    className={'dock-btn group relative flex flex-col items-center gap-1 py-2 px-1 rounded-2xl text-[11px] font-bold transition '+
+     (view===v?'dock-btn-on bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-300/50':'text-slate-300 hover:bg-white/10 hover:text-white')}>
+    {view===v&&<span className="dock-indicator absolute -right-2 top-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-cyan-300" aria-hidden/>}
+    <Icon n={icon} size={21}/><span className="dock-label leading-none">{label}</span>
+    <span className="dock-tooltip pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap rounded-xl bg-slate-900/95 border border-white/15 px-2.5 py-1.5 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition z-[60] shadow-xl">{label}</span>
+   </button>)}
+   <button onClick={()=>setEnginesOpen(o=>!o)} aria-expanded={enginesOpen} aria-haspopup="menu"
+    className={'dock-btn dock-btn-engines group relative flex flex-col items-center gap-1 py-2 px-1 rounded-2xl text-[11px] font-bold transition '+
+     (enginesOpen?'dock-btn-on bg-amber-400/20 text-amber-100 ring-1 ring-amber-300/50':'text-slate-300 hover:bg-white/10 hover:text-white')}>
+    <Icon n="gamepad" size={21}/><span className="dock-label leading-none">المحركات</span>
+    <span className="dock-tooltip pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap rounded-xl bg-slate-900/95 border border-white/15 px-2.5 py-1.5 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition z-[60] shadow-xl">Godot • PlayCanvas • Unity</span>
+   </button>
+  </nav>
+  <div className="dock-controls mt-auto flex flex-col items-stretch gap-1.5 w-full">
+   <span className="dock-divider w-10 border-t border-white/10 my-1 self-center" aria-hidden/>
+   <select aria-label="الدور" title="اختر دورك" value={role} onChange={e=>setRole(e.target.value)}
+    className="input dock-role !w-full !py-1.5 !px-1 !text-[11px] text-center">
+    <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
+   <button className={'dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center '+(perf?'toggle-on':'')}
+    aria-pressed={perf} title="وضع الأداء" onClick={()=>setPerf(!perf)}>
+    <Icon n="bolt" size={14}/>{perf?'الأداء يعمل':'الأداء'}</button>
+   <button className={'dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center '+(reduced?'toggle-on':'')}
+    aria-pressed={reduced} title="تقليل الحركة" onClick={()=>setReduced(!reduced)}>
+    <Icon n="eye" size={14}/>{reduced?'حركة أقل':'الحركة'}</button>
+   <button className="dock-toggle btn-ghost !py-1.5 !px-1 !text-[11px] justify-center" title="جولة تعريفية" onClick={startTour}>
+    <Icon n="compass" size={14}/>جولة</button>
+   {me&&<div className="dock-user flex flex-col items-center gap-1 pt-1" title={me.name+' — '+me.roleAr+(locked?' • الورشة مقفولة':'')}>
+    <span className="avatar-dot" aria-hidden>{(me.name||'؟').trim().charAt(0)}</span>
+    <small className="block text-[10px] text-slate-400 leading-none max-w-full truncate">{me.roleAr}</small>
+    {locked&&<Icon n="lock" size={13} className="text-rose-300"/>}
+   </div>}
+   <button className="dock-logout btn-ghost !py-1.5 !px-1 !text-[11px] justify-center !text-rose-200" title="تسجيل الخروج" onClick={logout}>
+    <Icon n="logout" size={14}/>خروج</button>
   </div>
-  <div className="grid grid-cols-4 max-md:grid-cols-2 gap-3 mt-12 text-right max-w-4xl mx-auto">
-   {[['wrench','70%','تدريب عملي بالمصانع',70],['city','10','ورش تفاعلية ثلاثية الأبعاد',100],
-     ['chart',overall+'%','تقدمك الكلي في المدينة',overall],['medal',labTotals.badges+'/10','شارات إتقان حصلت عليها',labTotals.badges*10]].map(([icon,value,label,pct])=>
-   <div key={label} className="stat-card glass">
-    <div className="flex items-center justify-between gap-2">
-     <IconBadge n={icon} size={20}/><b className="stat-value" dir="ltr">{value}</b></div>
-    <p className="text-slate-300 text-sm mt-3">{label}</p>
-    <div className="progress-track mt-3"><i style={{width:Math.min(100,Math.max(0,pct))+'%'}}/></div>
-   </div>)}
+ </aside>
+
+ {/* ===== Game HUD (floating top) ===== */}
+ <div className="hud hud-top fixed top-3 left-3 right-3 lg:right-[116px] z-40 print:hidden" role="region" aria-label="شريط حالة اللاعب">
+  <div className="hud-bar flex items-center gap-3 px-3 py-2 rounded-[1.5rem] backdrop-blur-xl bg-slate-900/60 border border-white/10 shadow-2xl">
+   <span className="hud-avatar relative shrink-0">
+    <TraineeAvatar size={52}/>
+    <span className="hud-level absolute -bottom-1 -left-1 flex items-center gap-0.5 text-[11px] font-black
+     bg-amber-400 text-slate-900 rounded-full px-1.5 py-px ring-2 ring-slate-900" title={'المستوى '+level}>
+     <Icon n="star" size={11}/>{level}</span>
+   </span>
+   <span className="hud-identity min-w-0 leading-tight shrink-0 max-w-[180px]">
+    <b className="block truncate">{me?me.name:role}</b>
+    <small className="block text-[11px] text-cyan-200 truncate">
+     {role}{me?' • '+me.roleAr:''}{locked?' • الورشة مقفولة':''}</small>
+    <small className="hud-level-label block text-[11px] text-amber-200">المستوى {level} — باقي {xpToNext} نقطة للمستوى {level+1}</small>
+   </span>
+   <span className="hud-xp flex-1 min-w-[90px]">
+    <span className="flex justify-between text-[10px] text-slate-300 mb-1">
+     <span className="flex items-center gap-1"><Icon n="bolt" size={11} className="text-amber-300"/>XP</span>
+     <span dir="ltr">{xpInLevel} / 250</span></span>
+    <span className="hud-xp-track progress-track progress-gold block" role="progressbar"
+     aria-valuenow={xpPct} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم المستوى">
+     <i className="hud-xp-fill" style={{width:xpPct+'%'}}/></span>
+   </span>
+   <span className="hud-stats flex items-center gap-1.5 shrink-0">
+    <span className="hud-stat chip" title="النقاط"><Icon n="star" size={13} className="text-amber-300"/><b dir="ltr">{labTotals.points}</b><span className="max-md:hidden">نقطة</span></span>
+    <span className="hud-stat chip max-sm:hidden" title="شارات الإتقان"><Icon n="medal" size={13} className="text-amber-300"/><b dir="ltr">{labTotals.badges}/10</b><span className="max-md:hidden">شارة</span></span>
+    <span className="hud-stat chip max-sm:hidden" title="الإنجاز الكلي"><Icon n="target" size={13} className="text-cyan-300"/><b dir="ltr">{overall}%</b></span>
+    <span className="hud-stat chip max-lg:hidden" title="المهام المنجزة"><Icon n="checkCircle" size={13} className="text-emerald-300"/><b dir="ltr">{totalDone}/{totalTasks}</b><span>مهمة</span></span>
+   </span>
+   <button className="hud-engines btn-ghost !py-2 !px-2.5 shrink-0" aria-expanded={enginesOpen} aria-haspopup="menu"
+    title="محركات اللعبة: Godot وPlayCanvas وUnity" onClick={()=>setEnginesOpen(o=>!o)}>
+    <Icon n="gamepad" size={17}/><span className="max-md:hidden">المحركات</span></button>
+   <button className="hud-tour btn-ghost !py-2 !px-2.5 shrink-0 lg:hidden" title="جولة تعريفية" onClick={startTour}>
+    <Icon n="compass" size={17}/></button>
+   <button className="hud-logout btn-ghost !py-2 !px-2.5 shrink-0 lg:hidden !text-rose-200" title="تسجيل الخروج" onClick={logout}>
+    <Icon n="logout" size={17}/></button>
   </div>
-  </div></section>
+  {/* mobile role/perf/reduced strip */}
+  <div className="hud-mobile-controls lg:hidden flex gap-1.5 mt-1.5">
+   <select aria-label="الدور" value={role} onChange={e=>setRole(e.target.value)}
+    className="input !w-auto flex-1 !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60">
+    <option>فني متدرب</option><option>مهندس متدرب</option><option>ولي أمر</option></select>
+   <button className={'btn-ghost !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60 '+(perf?'toggle-on':'')}
+    aria-pressed={perf} onClick={()=>setPerf(!perf)}><Icon n="bolt" size={13}/>الأداء</button>
+   <button className={'btn-ghost !py-1.5 !text-xs backdrop-blur-xl bg-slate-900/60 '+(reduced?'toggle-on':'')}
+    aria-pressed={reduced} onClick={()=>setReduced(!reduced)}><Icon n="eye" size={13}/>حركة أقل</button>
+  </div>
+ </div>
 
- <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
+ {/* ===== Engines menu ===== */}
+ {enginesOpen&&<div className="engines-menu portal-panel fixed z-[60] bottom-24 inset-x-4 sm:inset-x-auto sm:left-4 sm:w-80
+   lg:left-auto lg:right-[116px] lg:bottom-4 rounded-[1.75rem] p-4 backdrop-blur-xl bg-slate-900/85
+   border border-amber-300/30 shadow-2xl view-enter" role="menu" aria-label="محركات اللعبة">
+  <div className="flex items-center gap-2.5 mb-3">
+   <IconBadge n="gamepad" size={20}/>
+   <div className="leading-tight"><b className="block">محركات اللعبة</b>
+   <small className="block text-slate-400 text-xs">افتح نسخة الورشة على المحرك اللي تحبه</small></div>
+   <button className="btn-ghost !p-1.5 mr-auto" aria-label="إغلاق قائمة المحركات" onClick={()=>setEnginesOpen(false)}>
+    <Icon n="close" size={16}/></button>
+  </div>
+  <div className="space-y-2">{ENGINES.map(([name,desc,href,icon])=>
+   <a key={name} href={href} target="_blank" rel="noreferrer" role="menuitem"
+    className="engine-link flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-cyan-400/15 hover:border-cyan-300/40 transition">
+    <IconBadge n={icon} size={20}/>
+    <span className="leading-tight min-w-0"><b className="block" dir="ltr">{name}</b>
+     <small className="block text-slate-400 text-xs mt-0.5">{desc}</small></span>
+    <Icon n="rocket" size={16} className="mr-auto text-cyan-300"/>
+   </a>)}</div>
+ </div>}
 
- <section id="guide" className="scroll-mt-32">
+ {/* ===== Stage: one view at a time ===== */}
+ <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[132px] lg:pt-[104px] pb-28 lg:pb-8">
+  <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
+   <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
+  </div>
+ <section id="guide" aria-hidden={view!=='guide'} className={viewCls('guide','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="book" kicker="قبل ما تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"
    sub="أربع بطاقات تلخص الصورة كلها — اضغط أي بطاقة لقلبها وقراءة التفاصيل."/>
   <div className="grid md:grid-cols-4 max-md:grid-cols-1 sm:grid-cols-2 gap-4">
@@ -208,7 +316,7 @@ export default function App(){
     <p className="text-xs text-slate-400 mt-3">حدود استرشادية من محتوى المنصة، والتنسيق الرسمي يتغير كل سنة.</p></div>}
   </div></section>
 
- <section id="schools" className="scroll-mt-32">
+ <section id="schools" aria-hidden={view!=='schools'} className={viewCls('schools','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="map" kicker="اختار طريقك" title="خريطة التخصصات والمدارس"
    sub="فلتر حسب القطاع أو المحافظة، وقارن بين مدرستين أو ثلاث قبل ما تحجز ورشتك."/>
   <div className="glass panel-card rounded-[2rem] p-4 mb-5 flex gap-2 flex-wrap items-center">
@@ -256,7 +364,7 @@ export default function App(){
      {compare.map(id=><td className="td" key={id}>{SCHOOLS.find(s=>s.id===id)[r[1]]}</td>)}</tr>)}</tbody></table></div>}
  </section>
 
- <section id="booking" className="scroll-mt-32">
+ <section id="booking" aria-hidden={view!=='booking'} className={viewCls('booking','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="ticket" kicker="خطوتك الجاية" title="حجز الورشة وإصدار الشهادة التجريبية"
    sub="فورم تسجيل الورشة نفسها: بيانات الطالب والمدرسة والقسم والورشة والمدرسين القائمين وولي الأمر، وتظهر كلها على بطاقة الدخول والشهادة."/>
   <div className="grid lg:grid-cols-2 gap-5 items-start">
@@ -354,7 +462,7 @@ export default function App(){
      </ol></div>}
    </div></div></section>
 
- {me&&me.role!=='student'&&<section id="bookings" className="scroll-mt-32">
+ {me&&me.role!=='student'&&<section id="bookings" aria-hidden={view!=='bookings'} className={viewCls('bookings','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="layers" kicker="متابعة الحجوزات"
    title={me.role==='parent'?'بطاقات وحجوزات ابني':'حجوزات الورشة'}
    sub={bookings.length?`عندك ${bookings.length} حجز مسجل ببطاقات دخول جاهزة.`:'كل حجز جديد هيظهر هنا ببطاقته وبياناته كاملة.'}/>
@@ -381,28 +489,36 @@ export default function App(){
      <span className="font-mono font-bold tracking-[.18em] text-cyan-200" dir="ltr">{b.pass.code}</span></p>
    </article>)}</div>}
  </section>}
- {me?.role==='admin'&&<AdminPanel locked={locked} setLocked={setLocked}/>}
+
+  {me?.role==='admin'&&<div aria-hidden={view!=='admin'}
+   className={viewCls('admin','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
+   <AdminPanel locked={locked} setLocked={setLocked}/></div>}
  </main>
- <footer className="border-t border-white/10 py-10">
-  <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-4 flex-wrap">
-   <span className="flex items-center gap-3">
-    <span className="logo-mark logo-mark-sm"><Icon n="gear" size={18}/></span>
-    <span className="leading-tight"><b className="block" dir="ltr">Warshty <span className="gradient-text">ورشتي</span></b>
-    <small className="block text-slate-400">منصة تعليمية تجريبية لمدارس التكنولوجيا التطبيقية</small></span></span>
-   <nav className="flex gap-1 text-sm flex-wrap" aria-label="روابط سريعة">
-    {navItems.map(([href,label])=><a key={href} href={href} className="nav-link">{label}</a>)}
-   </nav>
-   <p className="text-slate-500 text-sm">© {new Date().getFullYear()} Warshty ورشتي</p>
-  </div></footer>
- {tour>0&&<div className="fixed bottom-5 inset-x-4 z-50 max-w-md mx-auto glass panel-card rounded-[1.75rem] p-5 text-center shadow-2xl" role="dialog" aria-label="جولة تعريفية">
+
+ {/* ===== Mobile bottom nav ===== */}
+ <nav className="mobile-nav fixed bottom-3 inset-x-3 z-50 lg:hidden print:hidden flex items-stretch justify-around gap-1
+  px-2 py-2 rounded-[1.5rem] backdrop-blur-xl bg-slate-900/75 border border-white/10 shadow-2xl" aria-label="التنقل الرئيسي">
+  {navItems.map(([v,label,icon])=>
+  <button key={v} onClick={()=>go(v)} aria-current={view===v?'page':undefined}
+   className={'mobile-nav-btn flex flex-col items-center gap-0.5 flex-1 py-1.5 px-1 rounded-2xl text-[11px] font-bold transition '+
+    (view===v?'mobile-nav-btn-on bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-300/50':'text-slate-300')}>
+   <Icon n={icon} size={20}/><span className="leading-none">{label}</span>
+  </button>)}
+  <button onClick={()=>setEnginesOpen(o=>!o)} aria-expanded={enginesOpen} aria-haspopup="menu"
+   className={'mobile-nav-btn flex flex-col items-center gap-0.5 flex-1 py-1.5 px-1 rounded-2xl text-[11px] font-bold transition '+
+    (enginesOpen?'mobile-nav-btn-on bg-amber-400/20 text-amber-100 ring-1 ring-amber-300/50':'text-slate-300')}>
+   <Icon n="gamepad" size={20}/><span className="leading-none">المحركات</span>
+  </button>
+ </nav>
+
+ {tour>0&&<div className="tour-card fixed bottom-24 lg:bottom-6 inset-x-4 z-[70] max-w-md mx-auto glass panel-card rounded-[1.75rem] p-5 text-center shadow-2xl view-enter" role="dialog" aria-label="جولة تعريفية">
    <IconBadge n="compass" size={22} className="mx-auto"/>
    <p className="font-bold text-lg mt-3">{tourSteps[tour-1][1]}</p>
    <div className="flex justify-center gap-1.5 mt-3" aria-hidden>
     {tourSteps.map((_,i)=><span key={i} className={'tour-dot '+(i===tour-1?'tour-dot-on':'')}/>)}</div>
    <p className="text-xs text-slate-400 mt-2">{tour} / {tourSteps.length}</p>
    <div className="flex gap-2 mt-4"><button className="btn-ghost flex-1" onClick={()=>setTour(0)}>إنهاء</button>
-   <button className="btn-primary flex-1" onClick={()=>{if(tour>=tourSteps.length)setTour(0);else{setTour(tour+1);
-     document.querySelector(tourSteps[tour][0])?.scrollIntoView({behavior:'smooth'})}}}>
+   <button className="btn-primary flex-1" onClick={()=>{if(tour>=tourSteps.length)setTour(0);else{go(tourSteps[tour][0]);setTour(tour+1)}}}>
      {tour>=tourSteps.length?'خلصنا':'التالي'}</button></div></div>}
  </div>
 }
