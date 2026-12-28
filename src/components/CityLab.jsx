@@ -8,11 +8,72 @@ import {sfx,setMuted} from '../lib/sfx.js';
 const PHASES=[['الافتتاحية والمشكلة الواقعية',10],['العرض العملي',20],['التطبيق داخل المحاكي',30],['التقييم والشهادة',15]];
 const loadLocal=()=>{try{return mergeProgress(JSON.parse(localStorage.getItem('warshty-progress-v2')||'{}'))}catch{return emptyProgress()}};
 
+/* ---------- Inline SVG icon set (stroke, currentColor) ---------- */
+const PATHS={
+ city:<><path d="M4 21V8l6-4v17M10 21V11l6-3v13M16 21V13l4-2v10M2.5 21h19"/><path d="M7 9h.01M7 13h.01M7 17h.01M13 13h.01M13 17h.01"/></>,
+ volume:<><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></>,
+ volumeX:<><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></>,
+ medal:<><circle cx="12" cy="14.5" r="5.5"/><path d="m8.8 10-3-6.5h4l2.2 4 2.2-4h4l-3 6.5"/><path d="m10.2 14.5 1.4 1.4 2.4-2.7"/></>,
+ star:<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/>,
+ lock:<><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></>,
+ check:<path d="m4.5 12.5 5 5 10-11"/>,
+ checkCircle:<><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></>,
+ alert:<><path d="M12 3.5 2.8 20h18.4L12 3.5Z"/><path d="M12 10v4.5M12 17.4h.01"/></>,
+ play:<path d="M7 4.5v15l13-7.5-13-7.5Z"/>,
+ pause:<path d="M7 4.5v15M17 4.5v15"/>,
+ reset:<><path d="M4 12a8 8 0 1 0 2.3-5.6M4 3v4.5h4.5"/></>,
+ timer:<><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 1.8M9.5 2.8h5M12 2.8v3.2"/></>,
+ list:<><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></>,
+ code:<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>,
+ cpu:<><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></>,
+ scissors:<><circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.3 7.8 20 19M8.3 16.2 20 5"/></>,
+ shirt:<path d="M8.5 4 3 8l2.5 3L8 9.5V20h8V9.5L18.5 11 21 8l-5.5-4a3.5 3.5 0 0 1-7 0Z"/>,
+ car:<><path d="M4.5 16 6 9.5A2 2 0 0 1 8 8h8a2 2 0 0 1 2 1.5L19.5 16"/><rect x="3" y="16" width="18" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.6"/><circle cx="16.5" cy="19.5" r="1.6"/></>,
+ bot:<><rect x="4.5" y="8" width="15" height="11" rx="2.5"/><path d="M12 8V4.5M9 4.5h6"/><circle cx="9.3" cy="13.5" r="1.1"/><circle cx="14.7" cy="13.5" r="1.1"/><path d="M9.5 16.8h5"/></>,
+ gem:<><path d="M7 3.5h10L21 9l-9 11.5L3 9l4-5.5Z"/><path d="M3 9h18M12 20.5 8.5 9l2-5.5M12 20.5 15.5 9l-2-5.5"/></>,
+ sun:<><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></>,
+ bolt:<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/>,
+ utensils:<><path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17.5 3c-1.8 1.5-2.5 4-2.5 6.5 0 2 .8 3 2.5 3V21"/></>,
+ truck:<><path d="M2.5 6h12v11h-12zM14.5 10h4l3 3.5V17h-7"/><circle cx="7" cy="17.8" r="1.9"/><circle cx="17.5" cy="17.8" r="1.9"/></>,
+ leaf:<><path d="M5 19C5 10 11 4.5 20 4c.5 9-5 15-13 15"/><path d="M5 19c2-6 6-10 11-12"/></>,
+ wrench:<path d="M14.7 6.3a4.5 4.5 0 0 0-6 5.6L3 17.6V21h3.4l5.7-5.7a4.5 4.5 0 0 0 5.6-6l-3 3-2.4-.6-.6-2.4 3-3Z"/>,
+ plug:<><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0V8ZM12 16.5V21"/></>,
+ hammer:<><path d="m13 11 7.5 7.5a1.8 1.8 0 0 1-2.5 2.5L10.5 13.5"/><path d="M14.5 4.5c2.8.3 5 2.5 5.3 5.3l-3.3.7-2.7-2.7.7-3.3ZM11 8l4 4-2.5 2.5-4-4L11 8Z"/></>,
+ package:<><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9"/></>,
+ search:<><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></>,
+ puzzle:<path d="M10 4a2.2 2.2 0 1 1 4 0h4v6a2.2 2.2 0 1 0 0 4v6h-6a2.2 2.2 0 1 0-4 0H4v-6a2.2 2.2 0 1 1 0-4V4h6Z"/>,
+ shield:<><path d="M12 3l7 2.5V11c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V5.5L12 3Z"/><path d="m9 11.5 2 2 4-4.5"/></>,
+ thermo:<><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0V4Z"/><circle cx="12" cy="17.5" r="1.6"/></>,
+ droplet:<path d="M12 3.5S5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3.5 12 3.5Z"/>,
+ spark:<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>,
+ x:<path d="m6 6 12 12M18 6 6 18"/>,
+ plus:<path d="M12 5v14M5 12h14"/>,
+ arrowUp:<path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/>,
+ arrowDown:<path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/>,
+ arrowLeft:<path d="M20 12H5M11.5 5.5 5 12l6.5 6.5"/>,
+ arrowRight:<path d="M4 12h15M12.5 5.5 19 12l-6.5 6.5"/>,
+ lift:<><path d="M4 21V4M4 17h7M11 17v-4h6v4M8 21h13"/><circle cx="8" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></>,
+ gauge:<><path d="M4 15a8 8 0 1 1 16 0"/><path d="m12 15 4-5"/><circle cx="12" cy="15" r="1.4"/><path d="M3 19h18"/></>,
+};
+const WORKSHOP_ICON={software:'code',ai:'cpu',fashion:'shirt',automotive:'car',robotics:'bot',
+ jewelry:'gem',energy:'sun',culinary:'utensils',logistics:'truck',agri:'leaf'};
+function Icon({n,size=18,className=''}){
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+  className={'shrink-0 '+className}>{PATHS[n]||PATHS.spark}</svg>}
+function IconBadge({n,size=22,className='',style}){
+ return <span className={'icon-badge '+className} style={style}><Icon n={n} size={size}/></span>}
+function CtrlHead({icon,title,hint}){
+ return <div className="flex items-center gap-3 flex-wrap">
+  <IconBadge n={icon} size={20}/>
+  <div className="min-w-0"><b className="block text-[17px] leading-7">{title}</b>
+  {hint&&<p className="text-slate-400 text-sm leading-6">{hint}</p>}</div></div>}
+
 export default function CityLab({performance,reduced,onProgress}){
  const [active,setActive]=useState('software');
  const [progress,setProgress]=useState(loadLocal);
  const [sim,setSim]=useState({level:0,active:false,value:50});
- const [msg,setMsg]=useState('');
+ const [msg,setMsg]=useState(null);
  const [muted,setMutedState]=useState(localStorage.getItem('warshty-muted')==='1');
  const [phase,setPhase]=useState(0),[seconds,setSeconds]=useState(PHASES[0][1]*60),[running,setRunning]=useState(false);
  const def=WORKSHOP_BY_ID[active],mine=progress[active]||{steps:[],points:0,badge:false};
@@ -21,7 +82,7 @@ export default function CityLab({performance,reduced,onProgress}){
  useEffect(()=>{localStorage.setItem('warshty-progress-v2',JSON.stringify(progress));onProgress?.(totals)},[progress]);
  useEffect(()=>{fetch('/api/progress').then(r=>r.ok?r.json():null).then(d=>{
    if(d?.progress)setProgress(p=>mergeProgress(p,d.progress))}).catch(()=>{})},[]);
- useEffect(()=>{setSim(s=>({...s,level:mine.steps.length,active:false}));setMsg('')},[active]);
+ useEffect(()=>{setSim(s=>({...s,level:mine.steps.length,active:false}));setMsg(null)},[active]);
  useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(s=>{if(s>0)return s-1;
    setPhase(p=>{const n=Math.min(p+1,3);setSeconds(PHASES[n][1]*60);if(p===3)setRunning(false);return n});return 0}),1000);
    return()=>clearInterval(id)},[running]);
@@ -32,79 +93,135 @@ export default function CityLab({performance,reduced,onProgress}){
    const next=applyStep(progress,active,step);setProgress(next);saveServer(next);
    const lvl=next[active].steps.length;
    setSim(s=>({...s,...extraSim,level:lvl}));
-   if(next[active].badge&&!mine.badge){sfx.badge();setMsg(`🏅 مبروك! حصلت على ${def.badge} وأُضيفت لملفك`)}
-   else{sfx.success();setMsg(`✅ أحسنت! أنجزت: ${def.steps[step]} (+25 نقطة)`)}
+   if(next[active].badge&&!mine.badge){sfx.badge();setMsg({kind:'badge',text:`مبروك! حصلت على ${def.badge} وأُضيفت لملفك`})}
+   else{sfx.success();setMsg({kind:'ok',text:`أحسنت! أنجزت: ${def.steps[step]} (+25 نقطة)`})}
  };
- const fail=m=>{sfx.error();setMsg('⚠️ '+m)};
+ const fail=m=>{sfx.error();setMsg({kind:'warn',text:m})};
  const enter=id=>{setActive(id);sfx.click();
    document.querySelector('#workshop-stage')?.scrollIntoView({behavior:reduced?'auto':'smooth'})};
- return <section id="lab">
+ const phasePct=Math.round(seconds/(PHASES[phase][1]*60)*100);
+ return <section id="lab" className="scroll-mt-32">
   <div className="flex items-end justify-between gap-3 flex-wrap">
-   <div><h2 className="h2">🏙️ مدينة المهن التطبيقية — 10 ورش تفاعلية</h2>
-   <p className="sub">ادخل أي ورشة واشتغل بإيدك داخل المحاكاة ثلاثية الأبعاد: كود، فرز ذكي، خياطة، صيانة، توصيل دوائر، صياغة، طاقة، طهي، رافعة، وصوبة ذكية.</p></div>
-   <button className="btn-ghost" onClick={()=>setMutedState(!muted)}>{muted?'🔇 المؤثرات الصوتية: صامتة':'🔊 المؤثرات الصوتية: تعمل'}</button>
+   <div className="section-head !mb-0">
+    <IconBadge n="city" size={26} className="section-head-badge"/>
+    <div className="min-w-0">
+     <p className="section-kicker">العب واتعلم بإيدك</p>
+     <h2 className="h2">مدينة المهن التطبيقية — 10 ورش تفاعلية</h2>
+     <p className="sub">ادخل أي ورشة واشتغل بإيدك داخل المحاكاة ثلاثية الأبعاد: كود، فرز ذكي، خياطة، صيانة، توصيل دوائر، صياغة، طاقة، طهي، رافعة، وصوبة ذكية.</p>
+    </div></div>
+   <button className={'btn-ghost '+(muted?'toggle-on':'')} aria-pressed={!muted} onClick={()=>setMutedState(!muted)}>
+    <Icon n={muted?'volumeX':'volume'} size={16}/>{muted?'المؤثرات الصوتية: صامتة':'المؤثرات الصوتية: تعمل'}</button>
   </div>
-  <div className="glass rounded-3xl p-5 mb-5">
-   <div className="flex justify-between gap-3 flex-wrap text-sm">
-    <b>🎖️ ملف مهاراتك: {totals.badges}/10 شارات إتقان</b>
-    <span>⭐ {totals.points} نقطة • {totals.steps}/{totals.total} مهمة • {totals.percent}%</span></div>
-   <div className="h-3 bg-white/10 rounded-full mt-3 overflow-hidden">
-    <div className="h-full bg-gradient-to-l from-cyan-300 via-emerald-400 to-amber-300 transition-all" style={{width:totals.percent+'%'}}/></div>
-   <div className="flex gap-2 flex-wrap mt-3">{WORKSHOP_DEFS.map(w=>
-    <span key={w.id} title={w.badge} className={'px-3 py-1.5 rounded-full text-xs border '+(progress[w.id]?.badge?
-      'bg-amber-300/20 border-amber-300/60 text-amber-100':'border-white/15 text-slate-400')}>
-     {progress[w.id]?.badge?'🏅':'🔒'} {w.badge.replace('شارة ','')}</span>)}</div>
+  <div className="glass panel-card rounded-[2rem] p-5 mt-6 mb-5">
+   <div className="flex items-center gap-3 flex-wrap">
+    <IconBadge n="medal" size={22} className="icon-badge-gold"/>
+    <div className="leading-tight"><b className="block">ملف مهاراتك</b>
+     <small className="block text-slate-400">{totals.badges}/10 شارات إتقان • {totals.steps}/{totals.total} مهمة منجزة</small></div>
+    <span className="chip chip-gold mr-auto"><Icon n="star" size={14}/>{totals.points} نقطة</span>
+    <span className="chip"><b className="text-cyan-200" dir="ltr">{totals.percent}%</b> إنجاز المدينة</span>
+   </div>
+   <div className="progress-track progress-lg mt-4" role="progressbar" aria-valuenow={totals.percent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مدينة الورش">
+    <i style={{width:totals.percent+'%'}}/></div>
+   <div className="flex gap-2 flex-wrap mt-4">{WORKSHOP_DEFS.map(w=>{
+    const earned=!!progress[w.id]?.badge;
+    return <span key={w.id} title={w.badge} className={'chip '+(earned?'chip-gold':'chip-dim')}>
+     <Icon n={earned?'medal':'lock'} size={13}/>{w.badge.replace('شارة ','')}</span>})}</div>
+  </div>
+  <div className="flex items-center gap-2 flex-wrap mb-3 text-sm text-slate-300">
+   <span className="chip"><Icon n="city" size={14} className="text-cyan-300"/>خريطة المدينة</span>
+   <span>اضغط أي مبنى للدخول إلى ورشته، وكل ورشة فيها 4 مهام وشارة إتقان.</span>
+   <span className="chip mr-auto"><Icon n="checkCircle" size={14} className="text-emerald-300"/>
+    {WORKSHOP_DEFS.filter(w=>progress[w.id]?.badge).length}/10 ورش مكتملة</span>
   </div>
   {/* City hub map */}
   <div className="city-map glass rounded-[2rem] p-4 mb-6" role="navigation" aria-label="خريطة مدينة الورش">
    <div className="city-road" aria-hidden/>
    {WORKSHOP_DEFS.map((w,i)=>{const p=progress[w.id];
+    const done=p?.steps.length||0;
     return <button key={w.id} onClick={()=>enter(w.id)} aria-pressed={active===w.id}
+     aria-label={`${w.name} — ${done} من 4 مهام${p?.badge?' — شارة الإتقان محققة':''}`}
      className={'city-building '+(active===w.id?'active':'')} style={{'--c':w.color}}>
-     <span className="city-roof" aria-hidden/><span className="text-4xl">{w.icon}</span>
-     <b className="block mt-1 leading-6">{w.name.replace('ورشة ','')}</b>
-     <small className="text-slate-300" dir="ltr">{w.en}</small>
-     <span className="block mt-2 text-xs">{p?.badge?'🏅 شارة الإتقان':`${p?.steps.length||0}/4 مهام • ${p?.points||0} نقطة`}</span>
-     <span className="city-bar"><i style={{width:((p?.steps.length||0)*25)+'%'}}/></span>
+     <span className="city-roof" aria-hidden/>
+     <span className="city-icon"><Icon n={WORKSHOP_ICON[w.id]||'wrench'} size={30}/></span>
+     <b className="block mt-2 leading-6">{w.name.replace('ورشة ','')}</b>
+     <small className="block text-slate-400 tracking-wide" dir="ltr">{w.en}</small>
+     <span className="city-windows" aria-hidden>{Array.from({length:8}).map((_,k)=>
+      <i key={k} className={k<done*2?'lit':''}/>)}</span>
+     <span className={'chip city-chip '+(p?.badge?'chip-gold':'')}>
+      <Icon n={p?.badge?'medal':'star'} size={12}/>
+      {p?.badge?'شارة الإتقان':`${done}/4 مهام • ${p?.points||0} نقطة`}</span>
+     <span className="city-bar"><i style={{width:(done*25)+'%'}}/></span>
     </button>})}
   </div>
-  <div id="workshop-stage" className="grid lg:grid-cols-[1fr_340px] gap-4 scroll-mt-28">
+  <div id="workshop-stage" className="grid lg:grid-cols-[1fr_340px] gap-4 scroll-mt-32">
    <div>
-    <div className="flex items-center gap-3 flex-wrap mb-3">
-     <span className="text-4xl">{def.icon}</span>
-     <div><h3 className="font-black text-2xl">{def.name}</h3><p className="text-slate-300 text-sm">{def.desc}</p></div>
-     <span className="mr-auto glass px-3 py-1.5 rounded-full text-xs" dir="ltr">Unity: {def.scene}</span>
+    <div className="glass panel-card workshop-head rounded-[2rem] p-4 mb-4 flex items-center gap-4 flex-wrap">
+     <IconBadge n={WORKSHOP_ICON[active]||'wrench'} size={34} className="workshop-badge"
+      style={{'--c':def.color}}/>
+     <div className="min-w-0 flex-1">
+      <p className="section-kicker" dir="ltr">{def.en}</p>
+      <h3 className="font-black text-2xl leading-9">{def.name}</h3>
+      <p className="text-slate-300 text-sm leading-7">{def.desc}</p></div>
+     <div className="flex flex-col items-end gap-2 max-md:items-start">
+      <span className="chip" dir="ltr"><Icon n="cpu" size={13}/>Unity: {def.scene}</span>
+      <span className="chip"><Icon n="list" size={13} className="text-cyan-300"/>
+       {mine.steps.length}/4 مهام • {mine.points} نقطة</span>
+     </div>
     </div>
     <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
-    <div className="glass rounded-3xl p-5 mt-4">
+    <div className="glass panel-card rounded-[2rem] p-5 mt-4">
      <WorkshopControls key={active} id={active} steps={mine.steps} complete={complete} fail={fail} setSim={setSim} setMsg={setMsg}/>
-     {msg&&<p className="mt-4 glass rounded-2xl px-4 py-3" role="status">{msg}</p>}
+     {msg&&<p className={'result-panel mt-5 flex items-center gap-2.5 font-bold '+
+       (msg.kind==='warn'?'result-warn text-amber-200':msg.kind==='badge'?'result-gold text-amber-100':'result-ok text-emerald-200')}
+       role="status">
+      <Icon n={msg.kind==='warn'?'alert':msg.kind==='badge'?'medal':'checkCircle'} size={19}/>{msg.text}</p>}
     </div>
    </div>
    <aside className="space-y-4">
-    <div className="glass rounded-3xl p-5 lg:sticky lg:top-28">
-     <div className="flex justify-between text-sm"><b>📋 مهام {def.name}</b><b>{mine.steps.length*25}%</b></div>
-     <div className="h-3 bg-white/10 rounded-full mt-2 overflow-hidden">
-      <div className="h-full transition-all" style={{width:(mine.steps.length*25)+'%',background:def.color}}/></div>
+    <div className="glass panel-card rounded-[2rem] p-5 lg:sticky lg:top-32">
+     <div className="flex items-center gap-2.5">
+      <span className="detail-icon"><Icon n="list" size={16}/></span>
+      <b className="leading-6">مهام {def.name}</b>
+      <b className="mr-auto text-cyan-200" dir="ltr">{mine.steps.length*25}%</b></div>
+     <div className="progress-track mt-3" role="progressbar" aria-valuenow={mine.steps.length*25}
+      aria-valuemin="0" aria-valuemax="100" aria-label="تقدم مهام الورشة">
+      <i style={{width:(mine.steps.length*25)+'%',background:def.color}}/></div>
      <ol className="space-y-2 mt-4">{def.steps.map((t,i)=>{
       const done=mine.steps.includes(i),current=!done&&mine.steps.length===i;
-      return <li key={t} className={'rounded-2xl p-3 flex gap-2 border '+(done?'border-emerald-400/40 bg-emerald-400/10':
-        current?'border-cyan-300/60 bg-cyan-300/10':'border-white/10 opacity-70')}>
-       <span>{done?'✅':current?'▶️':'⬜'}</span>
-       <span className={done?'line-through text-slate-400':''}><b className="text-xs block text-slate-400">خطوة {i+1}</b>{t}</span>
-       {done&&<span className="mr-auto text-emerald-300 text-xs">+25</span>}</li>})}</ol>
-     <div className={'mt-4 rounded-2xl p-4 text-center border '+(mine.badge?'border-amber-300/60 bg-amber-300/15':'border-white/10')}>
-      <p className="text-4xl">{mine.badge?'🏅':'🔒'}</p>
-      <b className="block mt-1">{def.badge}</b>
-      <small className="text-slate-300">{mine.badge?'مضافة إلى ملفك داخل الجلسة':'أكمل المهام الأربع لفتحها'}</small></div>
-     <div className="border-t border-white/10 pt-4 mt-4">
-      <b>⏱️ مؤقت الورشة</b>
-      <p className="text-4xl font-black text-cyan-300 my-2" dir="ltr">{String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
-      <div className="space-y-1 text-sm">{PHASES.map((p,i)=>
-       <p key={p[0]} className={i===phase?'text-cyan-200 font-bold':'text-slate-400'}>{i===phase?'▶':'•'} {p[0]} — {p[1]} د</p>)}</div>
-      <div className="flex gap-2 mt-3">
-       <button className="btn-primary flex-1" onClick={()=>setRunning(!running)}>{running?'إيقاف':'ابدأ'}</button>
-       <button className="btn-ghost" onClick={()=>{setPhase(0);setSeconds(PHASES[0][1]*60);setRunning(false)}}>تصفير</button></div>
+      return <li key={t} className={'task-item '+(done?'task-done':current?'task-current':'task-todo')}>
+       <span className="task-state" aria-hidden>
+        {done?<Icon n="check" size={15}/>:current?<Icon n="play" size={13}/>:<span className="task-num">{i+1}</span>}</span>
+       <span className={'min-w-0 '+(done?'line-through text-slate-400':'')}>
+        <b className="text-[11px] block tracking-wide text-slate-400">خطوة {i+1}{current?' • دورك دلوقتي':''}</b>{t}</span>
+       {done&&<span className="chip chip-ok mr-auto !py-0.5">+25</span>}
+      </li>})}</ol>
+     <div className={'badge-panel mt-4 '+(mine.badge?'badge-earned':'')}>
+      <IconBadge n={mine.badge?'medal':'lock'} size={30}
+       className={mine.badge?'icon-badge-gold mx-auto':'mx-auto'}/>
+      <b className="block mt-3">{def.badge}</b>
+      <small className="text-slate-300">{mine.badge?'مضافة إلى ملفك داخل الجلسة':'أكمل المهام الأربع لفتحها'}</small>
+      {!mine.badge&&<div className="flex justify-center gap-1.5 mt-3" aria-hidden>
+       {def.steps.map((_,i)=><span key={i} className={'tour-dot '+(mine.steps.includes(i)?'tour-dot-on':'')}/>)}</div>}
+     </div>
+     <div className="border-t border-white/10 pt-5 mt-5">
+      <div className="flex items-center gap-2.5">
+       <span className="detail-icon"><Icon n="timer" size={16}/></span>
+       <b>مؤقت الورشة</b>
+       <span className={'status-pill mr-auto '+(running?'status-on':'status-off')}>
+        <span className="status-dot" aria-hidden/>{running?'شغال':'واقف'}</span></div>
+      <p className="timer-display" dir="ltr">
+       {String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
+      <div className="progress-track" aria-hidden><i style={{width:phasePct+'%'}}/></div>
+      <div className="space-y-1.5 text-sm mt-4">{PHASES.map((p,i)=>
+       <p key={p[0]} className={'phase-row '+(i===phase?'phase-current':i<phase?'phase-done':'')}>
+        <span className="phase-state" aria-hidden>
+         {i<phase?<Icon n="check" size={12}/>:i===phase?<Icon n="play" size={10}/>:<span className="task-num">{i+1}</span>}</span>
+        <span className="flex-1">{p[0]}</span><span className="text-slate-400">{p[1]} د</span></p>)}</div>
+      <div className="flex gap-2 mt-4">
+       <button className="btn-primary flex-1 !py-3" onClick={()=>setRunning(!running)}>
+        <Icon n={running?'pause':'play'} size={16}/>{running?'إيقاف':'ابدأ'}</button>
+       <button className="btn-ghost !py-3" onClick={()=>{setPhase(0);setSeconds(PHASES[0][1]*60);setRunning(false)}}>
+        <Icon n="reset" size={16}/>تصفير</button></div>
      </div>
     </div>
    </aside>
@@ -126,11 +243,21 @@ function WorkshopControls(props){
   default:return <Agri {...props}/>;
  }
 }
-const Btn=({children,onClick,primary})=>(
- <button onClick={onClick} className={primary?'btn-primary':'btn-ghost'}>{children}</button>);
+const Btn=({children,onClick,primary,icon,className=''})=>(
+ <button onClick={onClick} className={(primary?'btn-primary':'btn-ghost')+' '+className}>
+  {icon&&<Icon n={icon} size={16}/>}{children}</button>);
 function Slider({label,value,min,max,unit,onChange}){
- return <label className="block"><span className="flex justify-between text-sm mb-1"><span>{label}</span><b dir="ltr">{value}{unit}</b></span>
- <input type="range" min={min} max={max} value={value} onChange={e=>onChange(+e.target.value)} className="w-full accent-cyan-300"/></label>}
+ return <label className="slider-card block">
+  <span className="flex justify-between items-center gap-2 text-sm mb-2">
+   <span className="leading-6">{label}</span>
+   <b className="chip !py-0.5" dir="ltr">{value}{unit}</b></span>
+  <input type="range" min={min} max={max} value={value} onChange={e=>onChange(+e.target.value)}
+   className="w-full accent-cyan-300" aria-label={label}/></label>}
+function StatTile({icon,label,value,tone=''}){
+ return <div className={'stat-tile glass '+tone}>
+  <span className="flex items-center justify-center gap-1.5 text-slate-300 text-sm">
+   <Icon n={icon} size={15} className="text-cyan-300"/>{label}</span>
+  <b className="block text-2xl mt-1.5">{value}</b></div>}
 
 function Software({complete,fail,setSim,steps}){
  const [code,setCode]=useState('// اكتب كود تشغيل خط الإنتاج\n');
@@ -138,16 +265,30 @@ function Software({complete,fail,setSim,steps}){
   if(r.motor)complete(0);if(r.light)complete(1);if(r.speed>=30)complete(2);
   if(r.ok){sfx.motor();complete(3,{active:true,value:r.speed})}
   else{sfx.error();fail(r.errors.join(' • '));setSim(s=>({...s,active:false,value:r.speed}))}};
- return <div><b>⌨️ محرر الكود المتصل بالمجسم</b>
-  <p className="text-slate-300 text-sm mt-1">جرّب: <code dir="ltr" className="text-cyan-200">motor.on()</code> و <code dir="ltr" className="text-cyan-200">light.green()</code> و <code dir="ltr" className="text-cyan-200">speed(80)</code></p>
-  <textarea dir="ltr" rows="6" value={code} spellCheck={false}
-   onChange={e=>{setCode(e.target.value);sfx.key()}}
-   className="input mt-3 font-mono !bg-black/60 text-emerald-200" aria-label="محرر الكود"/>
-  <div className="flex gap-2 mt-3 flex-wrap">
-   <Btn primary onClick={run}>▶ تشغيل الكود على المجسم</Btn>
-   <Btn onClick={()=>setCode('motor.on()\nlight.green()\nspeed(80)\n')}>إدراج مثال</Btn>
-   <Btn onClick={()=>{setSim(s=>({...s,active:false}));sfx.click()}}>إيقاف المحرك</Btn></div>
-  <p className="text-sm mt-3">{steps.includes(3)?'🟢 المحرك يعمل والإضاءة خضراء على المجسم':'المجسم بانتظار كودك الصحيح'}</p></div>}
+ const running=steps.includes(3);
+ return <div>
+  <CtrlHead icon="code" title="محرر الكود المتصل بالمجسم"
+   hint="اكتب أوامر تشغيل خط الإنتاج وشغّلها على المجسم ثلاثي الأبعاد."/>
+  <div className="flex gap-2 flex-wrap mt-4">
+   {['motor.on()','light.green()','speed(80)'].map(c=>
+   <code key={c} dir="ltr" className="code-chip">{c}</code>)}
+   <span className="text-slate-400 text-sm self-center">جرّب الأوامر دي بنفسك</span></div>
+  <div className="code-window mt-3">
+   <div className="code-window-bar" aria-hidden>
+    <span className="window-dot bg-rose-400"/><span className="window-dot bg-amber-300"/>
+    <span className="window-dot bg-emerald-400"/>
+    <span className="text-xs text-slate-400 mr-2" dir="ltr">production-line.js</span></div>
+   <textarea dir="ltr" rows="6" value={code} spellCheck={false}
+    onChange={e=>{setCode(e.target.value);sfx.key()}}
+    className="input font-mono !bg-black/60 text-emerald-200 !rounded-none !border-0" aria-label="محرر الكود"/>
+  </div>
+  <div className="flex gap-2 mt-4 flex-wrap">
+   <Btn primary icon="play" onClick={run}>تشغيل الكود على المجسم</Btn>
+   <Btn icon="spark" onClick={()=>setCode('motor.on()\nlight.green()\nspeed(80)\n')}>إدراج مثال</Btn>
+   <Btn icon="pause" onClick={()=>{setSim(s=>({...s,active:false}));sfx.click()}}>إيقاف المحرك</Btn></div>
+  <p className={'status-line mt-4 '+(running?'text-emerald-200':'text-slate-300')}>
+   <span className={'status-dot '+(running?'status-dot-on':'')} aria-hidden/>
+   {running?'المحرك يعمل والإضاءة خضراء على المجسم':'المجسم بانتظار كودك الصحيح'}</p></div>}
 
 function AI({complete,fail,setSim}){
  const [placed,setPlaced]=useState({}),[selected,setSelected]=useState(null),[ran,setRan]=useState(false);
@@ -157,25 +298,37 @@ function AI({complete,fail,setSim}){
  const run=()=>{if(count<6)return fail('صنّف 6 عينات على الأقل لتدريب النموذج');
   setRan(true);sfx.motor();complete(2,{active:true});
   if(acc>=75)complete(3,{active:true});else fail(`دقة النموذج ${acc}% — راجع تصنيف العينات وحاول تاني`)};
- const bin=(key,title,cls)=><div onDragOver={e=>e.preventDefault()}
+ const bin=(key,title,icon,cls)=><div onDragOver={e=>e.preventDefault()}
    onDrop={e=>place(e.dataTransfer.getData('text/plain'),key)}
    onClick={()=>selected&&place(selected,key)}
-   className={'rounded-3xl border-2 border-dashed p-4 min-h-32 cursor-pointer '+cls}>
-   <b>{title}</b><div className="flex gap-2 flex-wrap mt-3">
-   {AI_SAMPLES.filter(s=>placed[s.id]===key).map(s=><span key={s.id} className="glass px-2 py-1 rounded-full text-xs">{s.label}</span>)}</div></div>;
- return <div><b>🧠 درّب نموذج الفرز: اسحب كل عينة لصندوقها (أو اضغط العينة ثم الصندوق)</b>
-  <div className="flex gap-2 flex-wrap mt-3">{AI_SAMPLES.filter(s=>!placed[s.id]).map(s=>
+   className={'drop-bin '+cls}>
+   <b className="flex items-center gap-2"><Icon n={icon} size={17}/>{title}
+    <span className="chip mr-auto !py-0.5">{AI_SAMPLES.filter(s=>placed[s.id]===key).length}</span></b>
+   <div className="flex gap-2 flex-wrap mt-3">
+   {AI_SAMPLES.filter(s=>placed[s.id]===key).map(s=>
+    <span key={s.id} className="chip"><Icon n="package" size={13}/>{s.label}</span>)}
+   {AI_SAMPLES.filter(s=>placed[s.id]===key).length===0&&
+    <span className="text-slate-500 text-sm">اسحب العينات هنا</span>}
+   </div></div>;
+ return <div>
+  <CtrlHead icon="cpu" title="درّب نموذج الفرز الذكي"
+   hint="اسحب كل عينة لصندوقها الصحيح، أو اضغط العينة ثم الصندوق."/>
+  <div className="flex gap-2 flex-wrap mt-4">{AI_SAMPLES.filter(s=>!placed[s.id]).map(s=>
    <button key={s.id} draggable onDragStart={e=>e.dataTransfer.setData('text/plain',s.id)}
-    onClick={()=>{setSelected(s.id);sfx.click()}}
-    className={'glass px-3 py-2 rounded-2xl cursor-grab '+(selected===s.id?'!border-cyan-300 ring-2 ring-cyan-300/50':'')}>📦 {s.label}</button>)}
-   {count===8&&<span className="text-emerald-300">كل العينات مصنفة ✓</span>}</div>
+    onClick={()=>{setSelected(s.id);sfx.click()}} aria-pressed={selected===s.id}
+    className={'sample-chip glass '+(selected===s.id?'sample-chip-on':'')}>
+    <Icon n="package" size={15}/>{s.label}</button>)}
+   {count===8&&<span className="chip chip-ok self-center"><Icon n="checkCircle" size={14}/>كل العينات مصنفة</span>}</div>
   <div className="grid md:grid-cols-2 gap-3 mt-4">
-   {bin('good','✅ منتجات سليمة','border-emerald-400/50 bg-emerald-400/5')}
-   {bin('defect','❌ منتجات معيبة','border-rose-400/50 bg-rose-400/5')}</div>
-  <div className="flex gap-3 items-center mt-4 flex-wrap">
-   <Btn primary onClick={run}>▶ شغّل خط الفرز الذكي</Btn>
-   <span className="text-sm">عينات: {count}/8 • دقة التدريب: <b className={acc>=75?'text-emerald-300':'text-amber-300'}>{count?acc+'%':'—'}</b></span>
-   {ran&&<span className="text-sm text-cyan-200">الكاميرا تفرز المنتجات على الخط ثلاثي الأبعاد الآن</span>}</div></div>}
+   {bin('good','منتجات سليمة','checkCircle','drop-bin-good')}
+   {bin('defect','منتجات معيبة','x','drop-bin-bad')}</div>
+  <div className="flex gap-3 items-center mt-5 flex-wrap">
+   <Btn primary icon="play" onClick={run}>شغّل خط الفرز الذكي</Btn>
+   <span className="chip">عينات: {count}/8</span>
+   <span className="chip">دقة التدريب:
+    <b className={acc>=75?'text-emerald-300':'text-amber-300'}>{count?acc+'%':'—'}</b></span>
+   {ran&&<span className="chip chip-ok"><span className="live-dot" aria-hidden/>
+    الكاميرا تفرز المنتجات على الخط ثلاثي الأبعاد الآن</span>}</div></div>}
 
 function Fashion({complete,fail,setSim}){
  const [fabric,setFabric]=useState(''),[color,setColor]=useState('#f472b6'),[pct,setPct]=useState(0),[points,setPoints]=useState([]);
@@ -187,23 +340,28 @@ function Fashion({complete,fail,setSim}){
   const v=traceProgress(next,path);setPct(v);if(next.length%4===0)sfx.sewing();
   setSim(s=>({...s,active:true,colorHex:parseInt(color.slice(1),16)}));
   if(v>=45)complete(1);if(v>=85)complete(2,{active:true})};
- return <div><b>🧵 اختر القماش ثم مرّر إصبعك أو الماوس على خط الغرز المتقطع</b>
-  <div className="flex gap-2 flex-wrap mt-3 items-center">
-   {['قطن','حرير','جينز','كتان'].map(f=><button key={f} onClick={()=>{setFabric(f);sfx.click();complete(0)}}
-     className={fabric===f?'btn-primary':'btn-ghost'}>{f}</button>)}
-   <label className="flex items-center gap-2 text-sm">لون الفستان
-    <input type="color" value={color} onChange={e=>setColor(e.target.value)} className="w-10 h-10 rounded cursor-pointer bg-transparent"/></label>
-   <span className="text-sm">الغرز: <b>{pct}%</b></span></div>
-  <svg ref={ref} viewBox="0 0 320 150" className="w-full mt-3 rounded-3xl border border-pink-300/30 bg-pink-400/5 touch-none cursor-crosshair"
+ return <div>
+  <CtrlHead icon="scissors" title="ورشة الخياطة والتفصيل"
+   hint="اختر القماش ثم مرّر إصبعك أو الماوس على خط الغرز المتقطع."/>
+  <div className="flex gap-2 flex-wrap mt-4 items-center">
+   {['قطن','حرير','جينز','كتان'].map(f=>
+    <button key={f} onClick={()=>{setFabric(f);sfx.click();complete(0)}} aria-pressed={fabric===f}
+     className={'filter-chip '+(fabric===f?'filter-chip-on':'')}>{f}</button>)}
+   <label className="chip !py-1.5 cursor-pointer">لون الفستان
+    <input type="color" value={color} onChange={e=>setColor(e.target.value)}
+     className="w-9 h-9 rounded-lg cursor-pointer bg-transparent border border-white/20"/></label>
+   <span className="chip mr-auto">الغرز: <b className={pct>=85?'text-emerald-300':'text-cyan-200'}>{pct}%</b></span></div>
+  <div className="progress-track mt-3" aria-hidden><i style={{width:pct+'%',background:'#f472b6'}}/></div>
+  <svg ref={ref} viewBox="0 0 320 150" className="w-full mt-3 rounded-[1.5rem] border border-pink-300/30 bg-pink-400/5 touch-none cursor-crosshair"
    onPointerMove={e=>e.buttons&&trace(e)} onPointerDown={trace} role="img" aria-label="مسار خياطة للتتبع">
    <rect x="8" y="18" width="304" height="116" rx="18" fill={color} opacity=".22"/>
    <polyline points={path.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="7 7"/>
    <polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round"/>
    {path.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="3" fill="#f9a8d4"/>)}</svg>
-  <div className="flex gap-2 mt-3 flex-wrap">
-   <Btn primary onClick={()=>pct>=85?complete(3,{active:false,colorHex:parseInt(color.slice(1),16)}):
-     fail(`أكمل الغرز أولًا — وصلت ${pct}% والمطلوب 85%`)}>👗 تجميع قطعة الملابس</Btn>
-   <Btn onClick={()=>{setPoints([]);setPct(0)}}>إعادة التتبع</Btn></div></div>}
+  <div className="flex gap-2 mt-4 flex-wrap">
+   <Btn primary icon="shirt" onClick={()=>pct>=85?complete(3,{active:false,colorHex:parseInt(color.slice(1),16)}):
+     fail(`أكمل الغرز أولًا — وصلت ${pct}% والمطلوب 85%`)}>تجميع قطعة الملابس</Btn>
+   <Btn icon="reset" onClick={()=>{setPoints([]);setPct(0)}}>إعادة التتبع</Btn></div></div>}
 
 function Automotive({complete,fail,setSim}){
  const [stage,setStage]=useState(0);
@@ -211,14 +369,29 @@ function Automotive({complete,fail,setSim}){
   else if(n===1){if(stage<1)return fail('شغّل الفحص أولًا لتعرف الأجزاء التالفة');sfx.welding();setStage(2);complete(1)}
   else if(n===2){if(stage<2)return fail('فكّك الأجزاء التالفة أولًا');sfx.hammer();setStage(3);complete(2)}
   else{if(stage<3)return fail('ركّب الأجزاء الجديدة أولًا');sfx.scan();setStage(4);complete(3,{active:true})}};
- return <div><b>🔧 أداة فحص الأعطال وفك وتركيب المحرك والبطارية</b>
-  <div className="grid md:grid-cols-4 gap-2 mt-3">
-   {[['🔍 فحص الأعطال','بطارية ضعيفة + عاكس تالف'],['🔩 فك الأجزاء','المحرك والبطارية والعاكس'],
-     ['🧩 تركيب الجديد','قطع سليمة بمواصفات المصنع'],['✅ إعادة الفحص','كل الأنظمة سليمة']].map((x,i)=>
-    <button key={x[0]} onClick={()=>act(i)} className={'rounded-2xl p-4 text-right border '+
-      (stage>i?'border-emerald-400/50 bg-emerald-400/10':'border-white/15 glass')}>
-     <b className="block">{x[0]}</b><small className="text-slate-300">{stage>i?x[1]:'اضغط للتنفيذ بالترتيب'}</small></button>)}</div>
-  <p className="text-sm mt-3">{stage>=4?'🟢 السيارة سليمة وجاهزة للطريق':stage>=1?'⚠️ الفحص وجد: بطارية ضعيفة وعاكسًا تالفًا — فكّك وركّب':'وصّل أداة التشخيص بالسيارة وابدأ الفحص'}</p></div>}
+ const stages=[['search','فحص الأعطال','بطارية ضعيفة + عاكس تالف'],
+  ['wrench','فك الأجزاء','المحرك والبطارية والعاكس'],
+  ['puzzle','تركيب الجديد','قطع سليمة بمواصفات المصنع'],
+  ['checkCircle','إعادة الفحص','كل الأنظمة سليمة']];
+ return <div>
+  <CtrlHead icon="car" title="أداة فحص الأعطال وفك وتركيب المحرك والبطارية"
+   hint="نفّذ المراحل الأربع بالترتيب، من التشخيص لحد إعادة الفحص."/>
+  <div className="grid md:grid-cols-4 sm:grid-cols-2 gap-2.5 mt-4">
+   {stages.map(([icon,title,result],i)=>{
+    const done=stage>i,current=stage===i;
+    return <button key={title} onClick={()=>act(i)}
+     className={'stage-card '+(done?'stage-done':current?'stage-current':'glass')}>
+     <span className="flex items-center justify-between">
+      <span className="detail-icon"><Icon n={icon} size={17}/></span>
+      <span className="task-state" aria-hidden>
+       {done?<Icon n="check" size={14}/>:<span className="task-num">{i+1}</span>}</span></span>
+     <b className="block mt-3">{title}</b>
+     <small className="block text-slate-300 leading-6 mt-1">
+      {done?result:current?'اضغط للتنفيذ دلوقتي':'اضغط للتنفيذ بالترتيب'}</small>
+    </button>})}</div>
+  <p className={'status-line mt-4 '+(stage>=4?'text-emerald-200':stage>=1?'text-amber-200':'text-slate-300')}>
+   <Icon n={stage>=4?'checkCircle':stage>=1?'alert':'search'} size={17}/>
+   {stage>=4?'السيارة سليمة وجاهزة للطريق':stage>=1?'الفحص وجد: بطارية ضعيفة وعاكسًا تالفًا — فكّك وركّب':'وصّل أداة التشخيص بالسيارة وابدأ الفحص'}</p></div>}
 
 function Robotics({complete,fail,setSim}){
  const [links,setLinks]=useState({}),[sel,setSel]=useState(null);
@@ -228,18 +401,36 @@ function Robotics({complete,fail,setSim}){
   if(right>=1)complete(0);if(right>=2)complete(1);if(right>=4)complete(2)};
  const run=()=>{if(wiringOk(links)){sfx.motor();complete(3,{active:true})}
   else fail('في توصيلة غلط — راجع ألوان الأسلاك وأسماء الأطراف')};
- return <div><b>🔌 وصّل الدائرة: اضغط طرفًا من اليمين ثم هدفه الصحيح</b>
-  <div className="grid grid-cols-2 gap-6 mt-4 max-w-xl">
-   <div className="space-y-2">{WIRING.map(([id,label])=>
-    <button key={id} onClick={()=>{setSel(id);sfx.click()}}
-     className={'w-full rounded-2xl p-3 text-right border '+(sel===id?'border-cyan-300 bg-cyan-300/15':
-       links[id]?'border-emerald-400/50 bg-emerald-400/10':'border-white/15 glass')}>
-     ● {label} {links[id]?'← '+WIRING.find(w=>w[2]===links[id])?.[3]:''}</button>)}</div>
-   <div className="space-y-2">{[...targets].reverse().map(id=>{const w=WIRING.find(x=>x[2]===id);
-    return <button key={id} onClick={()=>connect(id)} className="w-full rounded-2xl p-3 text-right border border-white/15 glass">○ {w[3]}</button>})}</div>
+ const right=WIRING.filter(([a,,b])=>links[a]===b).length;
+ return <div>
+  <CtrlHead icon="plug" title="وصّل الدائرة وشغّل الذراع الروبوتية"
+   hint="اضغط طرفًا من اليمين ثم هدفه الصحيح في العمود المقابل."/>
+  <div className="grid grid-cols-2 gap-6 max-md:gap-3 mt-5 max-w-xl">
+   <div className="space-y-2.5">
+    <p className="text-xs tracking-wide text-slate-400 font-bold">أطراف المصدر</p>
+    {WIRING.map(([id,label])=>
+    <button key={id} onClick={()=>{setSel(id);sfx.click()}} aria-pressed={sel===id}
+     className={'wire-btn '+(sel===id?'wire-selected':links[id]?'wire-linked':'glass')}>
+     <span className="wire-dot" aria-hidden/>
+     <span className="min-w-0">{label}
+      {links[id]&&<small className="block text-emerald-300">
+       موصّل بـ {WIRING.find(w=>w[2]===links[id])?.[3]}</small>}</span>
+    </button>)}</div>
+   <div className="space-y-2.5">
+    <p className="text-xs tracking-wide text-slate-400 font-bold">أهداف التوصيل</p>
+    {[...targets].reverse().map(id=>{const w=WIRING.find(x=>x[2]===id);
+     const used=Object.values(links).includes(id);
+     return <button key={id} onClick={()=>connect(id)}
+      className={'wire-btn '+(used?'wire-linked':'glass')}>
+      <span className="wire-dot wire-dot-hollow" aria-hidden/>{w[3]}
+      {used&&<Icon n="check" size={15} className="mr-auto text-emerald-300"/>}
+     </button>})}</div>
   </div>
-  <div className="flex gap-2 mt-4"><Btn primary onClick={run}>🦾 تشغيل الذراع الروبوتية</Btn>
-   <Btn onClick={()=>setLinks({})}>فصل الأسلاك</Btn></div></div>}
+  <div className="flex gap-2 mt-5 flex-wrap items-center">
+   <Btn primary icon="bot" onClick={run}>تشغيل الذراع الروبوتية</Btn>
+   <Btn icon="reset" onClick={()=>setLinks({})}>فصل الأسلاك</Btn>
+   <span className="chip">توصيلات صحيحة: <b className={right===4?'text-emerald-300':'text-cyan-200'}>{right}/4</b></span>
+  </div></div>}
 
 function Jewelry({complete,fail,setSim}){
  const [shape,setShape]=useState(0),[gem,setGem]=useState(''),[placed,setPlaced]=useState(0);
@@ -248,17 +439,28 @@ function Jewelry({complete,fail,setSim}){
  const place=()=>{if(!gem)return fail('اختر الحجر الكريم أولًا');
   const v=Math.min(5,placed+1);setPlaced(v);sfx.sort();setSim(s=>({...s,gems:v,value:shape}));
   if(v>=5)complete(2,{gems:5})};
- return <div><b>🔨 شكّل المعدن بالمطرقة ثم ركّب الأحجار على الخاتم</b>
-  <div className="flex gap-3 items-center flex-wrap mt-3">
-   <Btn primary onClick={hammer}>🔨 اطرق المعدن</Btn>
-   <span className="text-sm">استدارة الخاتم: <b>{shape}%</b></span>
-   <span className="flex-1 min-w-32 h-3 bg-white/10 rounded-full overflow-hidden">
-    <i className="block h-full bg-amber-300 transition-all" style={{width:shape+'%'}}/></span></div>
-  <div className="flex gap-2 flex-wrap mt-4">{[['ياقوت','🔴'],['زمرد','🟢'],['ياقوت أزرق','🔵'],['ألماس','💎']].map(g=>
-   <button key={g[0]} onClick={()=>{setGem(g[0]);sfx.click();complete(1)}} className={gem===g[0]?'btn-primary':'btn-ghost'}>{g[1]} {g[0]}</button>)}
-   <Btn onClick={place}>تركيب حجر ({placed}/5)</Btn></div>
-  <Btn primary onClick={()=>shape>=84&&placed>=5?complete(3,{active:false,gems:5}):
-    fail('أكمل تشكيل المعدن وتركيب الأحجار الخمسة أولًا')}>✨ تلميع وعرض الخاتم</Btn></div>}
+ return <div>
+  <CtrlHead icon="gem" title="صياغة الخاتم وتركيب الأحجار"
+   hint="شكّل المعدن بالمطرقة لحد ما يستدير، ثم ركّب خمسة أحجار."/>
+  <div className="flex gap-3 items-center flex-wrap mt-4">
+   <Btn primary icon="hammer" onClick={hammer}>اطرق المعدن</Btn>
+   <span className="chip">استدارة الخاتم: <b className={shape>=84?'text-emerald-300':'text-amber-200'}>{shape}%</b></span>
+   <span className="progress-track flex-1 min-w-32" aria-hidden>
+    <i style={{width:shape+'%',background:'linear-gradient(90deg,#f59e0b,#fcd34d)'}}/></span></div>
+  <p className="text-xs tracking-wide text-slate-400 font-bold mt-5 mb-2">اختر الحجر الكريم</p>
+  <div className="flex gap-2 flex-wrap">
+   {[['ياقوت','#f87171'],['زمرد','#34d399'],['ياقوت أزرق','#60a5fa'],['ألماس','#e2e8f0']].map(g=>
+   <button key={g[0]} onClick={()=>{setGem(g[0]);sfx.click();complete(1)}} aria-pressed={gem===g[0]}
+    className={'filter-chip '+(gem===g[0]?'filter-chip-on':'')}>
+    <span className="gem-dot" style={{background:g[1]}} aria-hidden/>{g[0]}</button>)}
+   <Btn icon="gem" onClick={place}>تركيب حجر ({placed}/5)</Btn></div>
+  <div className="flex items-center gap-2 mt-4" aria-hidden>
+   {Array.from({length:5}).map((_,i)=>
+   <span key={i} className={'gem-slot '+(i<placed?'gem-slot-on':'')}><Icon n="gem" size={15}/></span>)}
+   <span className="text-sm text-slate-400 mr-1">أحجار مركبة على الخاتم</span></div>
+  <div className="mt-5">
+   <Btn primary icon="spark" onClick={()=>shape>=84&&placed>=5?complete(3,{active:false,gems:5}):
+    fail('أكمل تشكيل المعدن وتركيب الأحجار الخمسة أولًا')}>تلميع وعرض الخاتم</Btn></div></div>}
 
 function Energy({complete,fail,setSim}){
  const [angle,setAngle]=useState(10),[load,setLoad]=useState(85),[cooling,setCooling]=useState(25);
@@ -269,14 +471,21 @@ function Energy({complete,fail,setSim}){
   if(Math.abs(s.solar-l)<=25)complete(1,{value:a});
   if(inRange(s.temp,35,70))complete(2,{value:a});
   if(s.safe)complete(3,{value:a,active:true})};
- return <div><b>🎛️ لوحة تحكم محطة الطاقة: زاوية الشمس والحمل والتبريد</b>
-  <div className="grid md:grid-cols-3 gap-4 mt-4">
+ return <div>
+  <CtrlHead icon="gauge" title="لوحة تحكم محطة الطاقة"
+   hint="وازِن زاوية الألواح الشمسية وحمل الشبكة والتبريد لحد ما المحطة تبقى آمنة."/>
+  <div className="grid md:grid-cols-3 gap-3 mt-5">
    <Slider label="زاوية الألواح الشمسية (المثالية 35°)" value={angle} min={0} max={70} unit="°" onChange={v=>upd(v,load,cooling)}/>
    <Slider label="حمل الشبكة" value={load} min={20} max={100} unit="%" onChange={v=>upd(angle,v,cooling)}/>
    <Slider label="تبريد المحطة النووية" value={cooling} min={0} max={100} unit="%" onChange={v=>upd(angle,load,v)}/></div>
-  <div className="grid grid-cols-3 gap-3 mt-4 text-center">
-   {[['☀️ إنتاج شمسي',st.solar+'%'],['🌡️ حرارة القلب',st.temp+'°'],['حالة المحطة',st.safe?'🟢 آمنة':'🟠 تحتاج ضبط']].map(x=>
-    <div key={x[0]} className="glass rounded-2xl p-4"><small className="text-slate-300">{x[0]}</small><b className="block text-2xl mt-1">{x[1]}</b></div>)}</div></div>}
+  <div className="grid grid-cols-3 max-md:grid-cols-1 gap-3 mt-4 text-center">
+   <StatTile icon="sun" label="إنتاج شمسي" value={st.solar+'%'}/>
+   <StatTile icon="thermo" label="حرارة القلب" value={st.temp+'°'}/>
+   <StatTile icon="shield" label="حالة المحطة" tone={st.safe?'stat-tile-ok':'stat-tile-warn'}
+    value={<span className={'inline-flex items-center gap-2 text-xl '+(st.safe?'text-emerald-300':'text-amber-300')}>
+     <span className={'status-dot '+(st.safe?'status-dot-on':'')} aria-hidden/>
+     {st.safe?'آمنة':'تحتاج ضبط'}</span>}/>
+  </div></div>}
 
 function Culinary({complete,fail,setSim}){
  const [picked,setPicked]=useState([]),[temp,setTemp]=useState(120),[time,setTime]=useState(4);
@@ -288,21 +497,32 @@ function Culinary({complete,fail,setSim}){
  const upd=(t,ti)=>{setTemp(t);setTime(ti);
   if(inRange(t,180,230))complete(1,{active:true});
   if(inRange(ti,10,18))complete(2,{active:true})};
- return <div><b>🍕 جهّز بيتزا المطعم: مكونات صحيحة وحرارة ووقت مضبوطان</b>
-  <div className="flex gap-2 flex-wrap mt-3">{all.map(x=>
-   <button key={x} onClick={()=>toggle(x)} className={picked.includes(x)?'btn-primary':'btn-ghost'}>
-    {picked.includes(x)?'✅ ':'＋ '}{x}</button>)}</div>
-  <div className="grid md:grid-cols-2 gap-4 mt-4">
+ return <div>
+  <CtrlHead icon="utensils" title="جهّز بيتزا المطعم"
+   hint="اختار المكونات الصحيحة الأربعة بس، واضبط حرارة الفرن ووقت الطهي."/>
+  <p className="text-xs tracking-wide text-slate-400 font-bold mt-5 mb-2">المكونات</p>
+  <div className="flex gap-2 flex-wrap">{all.map(x=>{
+   const on=picked.includes(x);
+   return <button key={x} onClick={()=>toggle(x)} aria-pressed={on}
+    className={'filter-chip '+(on?'filter-chip-on':'')}>
+    <Icon n={on?'check':'plus'} size={14}/>{x}</button>})}</div>
+  <div className="grid md:grid-cols-2 gap-3 mt-5">
    <Slider label="حرارة الفرن (180-230°)" value={temp} min={80} max={300} unit="°" onChange={v=>upd(v,time)}/>
    <Slider label="وقت الطهي (10-18 دقيقة)" value={time} min={1} max={30} unit="د" onChange={v=>upd(temp,v)}/></div>
-  <div className="flex gap-2 mt-4 items-center flex-wrap">
-   <Btn primary onClick={()=>{if(st.ok){sfx.steam();complete(3,{active:true})}
-     else fail('راجع المكونات الأربعة فقط، والحرارة 180-230، والوقت 10-18 دقيقة')}}>🍽️ تقديم الطبق</Btn>
-   <span className="text-sm">مكونات صحيحة: {st.picked}/4</span></div></div>}
+  <div className="flex gap-2 mt-5 items-center flex-wrap">
+   <Btn primary icon="utensils" onClick={()=>{if(st.ok){sfx.steam();complete(3,{active:true})}
+     else fail('راجع المكونات الأربعة فقط، والحرارة 180-230، والوقت 10-18 دقيقة')}}>تقديم الطبق</Btn>
+   <span className="chip">مكونات صحيحة:
+    <b className={st.picked===4?'text-emerald-300':'text-cyan-200'}>{st.picked}/4</b></span>
+   <span className="chip">الحرارة:
+    <b className={inRange(temp,180,230)?'text-emerald-300':'text-amber-300'}>{temp}°</b></span>
+   <span className="chip">الوقت:
+    <b className={inRange(time,10,18)?'text-emerald-300':'text-amber-300'}>{time} د</b></span>
+  </div></div>}
 
-const CONTAINERS=[{id:'blue',label:'حاوية زرقاء',zone:'منطقة الاتصالات',x:3.6,z:-2.2,color:0x2563eb},
- {id:'orange',label:'حاوية برتقالية',zone:'منطقة الصناعة',x:3.6,z:0,color:0xea580c},
- {id:'green',label:'حاوية خضراء',zone:'منطقة الأغذية',x:3.6,z:2.2,color:0x16a34a}];
+const CONTAINERS=[{id:'blue',label:'حاوية زرقاء',zone:'منطقة الاتصالات',x:3.6,z:-2.2,color:0x2563eb,css:'#3b82f6'},
+ {id:'orange',label:'حاوية برتقالية',zone:'منطقة الصناعة',x:3.6,z:0,color:0xea580c,css:'#f97316'},
+ {id:'green',label:'حاوية خضراء',zone:'منطقة الأغذية',x:3.6,z:2.2,color:0x16a34a,css:'#22c55e'}];
 function Logistics({complete,fail,setSim}){
  const [pos,setPos]=useState({x:-1.5,z:1.4}),[carrying,setCarrying]=useState(null),[doneIds,setDoneIds]=useState([]);
  const move=(dx,dz)=>{const next={x:Math.max(-4.5,Math.min(4.5,pos.x+dx)),z:Math.max(-2.8,Math.min(2.8,pos.z+dz))};
@@ -318,19 +538,33 @@ function Logistics({complete,fail,setSim}){
   const next=[...doneIds,carrying];setDoneIds(next);setCarrying(null);sfx.success();
   setSim(s=>({...s,carrying:false,x:pos.x,z:pos.z}));
   if(next.length>=2)complete(2);if(next.length>=3)complete(3)};
- return <div><b>🚜 قُد الرافعة الشوكية بالأسهم، ارفع الحاويات من اليسار وضعها في مناطقها يمينًا</b>
-  <div className="flex gap-4 flex-wrap mt-4 items-start">
-   <div className="grid grid-cols-3 gap-1 w-36" dir="ltr">
-    <span/><button className="btn-ghost" aria-label="للأمام" onClick={()=>move(0,-1.1)}>⬆️</button><span/>
-    <button className="btn-ghost" aria-label="يسار" onClick={()=>move(-1.4,0)}>⬅️</button>
-    <button className="btn-ghost" aria-label="للخلف" onClick={()=>move(0,1.1)}>⬇️</button>
-    <button className="btn-ghost" aria-label="يمين" onClick={()=>move(1.4,0)}>➡️</button></div>
-   <div className="space-y-2 flex-1 min-w-56">
-    {CONTAINERS.map(c=><div key={c.id} className="flex gap-2 items-center flex-wrap">
-     <span className="glass px-3 py-2 rounded-2xl text-sm">{doneIds.includes(c.id)?'✅':carrying===c.id?'🏗️':'📦'} {c.label} ← {c.zone}</span>
-     {!doneIds.includes(c.id)&&carrying!==c.id&&<Btn onClick={()=>pickup(c.id)}>ارفعها</Btn>}</div>)}
-    <Btn primary onClick={drop}>إنزال الحاوية في منطقتها</Btn>
-    <p className="text-sm text-slate-300">موضع الرافعة: x={pos.x.toFixed(1)} • z={pos.z.toFixed(1)} • مرتب: {doneIds.length}/3</p>
+ return <div>
+  <CtrlHead icon="lift" title="قيادة الرافعة الشوكية وترتيب الحاويات"
+   hint="قُد الرافعة بالأسهم، ارفع الحاويات من اليسار وضعها في مناطقها يمينًا."/>
+  <div className="flex gap-5 flex-wrap mt-5 items-start">
+   <div>
+    <div className="grid grid-cols-3 gap-1.5 w-40" dir="ltr">
+     <span/><button className="btn-ghost dpad-btn" aria-label="للأمام" onClick={()=>move(0,-1.1)}><Icon n="arrowUp" size={19}/></button><span/>
+     <button className="btn-ghost dpad-btn" aria-label="يسار" onClick={()=>move(-1.4,0)}><Icon n="arrowLeft" size={19}/></button>
+     <button className="btn-ghost dpad-btn" aria-label="للخلف" onClick={()=>move(0,1.1)}><Icon n="arrowDown" size={19}/></button>
+     <button className="btn-ghost dpad-btn" aria-label="يمين" onClick={()=>move(1.4,0)}><Icon n="arrowRight" size={19}/></button></div>
+    <p className="text-xs text-slate-400 text-center mt-2.5" dir="ltr">x={pos.x.toFixed(1)} • z={pos.z.toFixed(1)}</p>
+   </div>
+   <div className="space-y-2.5 flex-1 min-w-60">
+    {CONTAINERS.map(c=>{
+     const done=doneIds.includes(c.id),held=carrying===c.id;
+     return <div key={c.id} className={'container-row '+(done?'container-done':held?'container-held':'glass')}>
+      <span className="container-swatch" style={{background:c.css}} aria-hidden>
+       <Icon n={done?'check':held?'lift':'package'} size={16}/></span>
+      <span className="min-w-0"><b className="block">{c.label}</b>
+       <small className="block text-slate-400">{done?'اتسلمت في '+c.zone:held?'على الرافعة دلوقتي — ودّيها '+c.zone:'مكانها: '+c.zone}</small></span>
+      {!done&&!held&&<Btn className="mr-auto !py-1.5" icon="arrowUp" onClick={()=>pickup(c.id)}>ارفعها</Btn>}
+      {done&&<span className="chip chip-ok mr-auto"><Icon n="checkCircle" size={13}/>تم</span>}
+     </div>})}
+    <div className="flex gap-2 items-center flex-wrap pt-1">
+     <Btn primary icon="arrowDown" onClick={drop}>إنزال الحاوية في منطقتها</Btn>
+     <span className="chip">مرتب: <b className={doneIds.length===3?'text-emerald-300':'text-cyan-200'}>{doneIds.length}/3</b></span>
+    </div>
    </div></div></div>}
 
 function Agri({complete,fail,setSim}){
@@ -343,12 +577,29 @@ function Agri({complete,fail,setSim}){
   if(inRange(i,40,70)){sfx.water();complete(1,{value:s.growth,active:true})}
   if(inRange(l,60,90))complete(2,{value:s.growth});
   if(s.ideal)complete(3,{value:s.growth,active:true})};
- return <div><b>🌡️ حساسات الصوبة الذكية: رطوبة وري وإضاءة في النطاق المثالي</b>
-  <div className="grid md:grid-cols-3 gap-4 mt-4">
+ const sensors=[['droplet','رطوبة التربة',humidity,inRange(humidity,55,75)],
+  ['droplet','الري الآلي',irrigation,inRange(irrigation,40,70)],
+  ['sun','إضاءة النمو',light,inRange(light,60,90)]];
+ return <div>
+  <CtrlHead icon="leaf" title="حساسات الصوبة الذكية"
+   hint="اضبط الرطوبة والري والإضاءة داخل نطاقاتها المثالية عشان المحصول ينمو."/>
+  <div className="grid md:grid-cols-3 gap-3 mt-5">
    <Slider label="رطوبة التربة (55-75%)" value={humidity} min={0} max={100} unit="%" onChange={v=>upd(v,irrigation,light)}/>
    <Slider label="الري الآلي (40-70%)" value={irrigation} min={0} max={100} unit="%" onChange={v=>upd(humidity,v,light)}/>
    <Slider label="إضاءة النمو (60-90%)" value={light} min={0} max={100} unit="%" onChange={v=>upd(humidity,irrigation,v)}/></div>
-  <div className="mt-4"><div className="flex justify-between text-sm"><span>🌱 مؤشر نمو المحصول</span><b>{st.growth}%</b></div>
-   <div className="h-4 bg-white/10 rounded-full mt-2 overflow-hidden">
-    <div className="h-full bg-gradient-to-l from-lime-300 to-emerald-500 transition-all" style={{width:st.growth+'%'}}/></div>
-   <p className="text-sm mt-2">{st.ideal?'🟢 بيئة نمو مثالية داخل الصوبة':'اضبط الحساسات الثلاثة داخل نطاقاتها الخضراء'}</p></div></div>}
+  <div className="flex gap-2 flex-wrap mt-4">
+   {sensors.map(([icon,label,value,ok])=>
+   <span key={label} className={'chip '+(ok?'chip-ok':'')}>
+    <Icon n={icon} size={13}/>{label}: {value}% {ok?'• مثالي':'• برّه النطاق'}</span>)}
+  </div>
+  <div className="glass stat-tile !text-right mt-4">
+   <div className="flex justify-between items-center text-sm">
+    <span className="flex items-center gap-2"><Icon n="leaf" size={16} className="text-lime-300"/>مؤشر نمو المحصول</span>
+    <b className={st.ideal?'text-emerald-300':'text-lime-200'} dir="ltr">{st.growth}%</b></div>
+   <div className="progress-track progress-lg mt-3" role="progressbar" aria-valuenow={st.growth}
+    aria-valuemin="0" aria-valuemax="100" aria-label="مؤشر نمو المحصول">
+    <i style={{width:st.growth+'%',background:'linear-gradient(90deg,#a3e635,#10b981)'}}/></div>
+   <p className={'status-line mt-3 '+(st.ideal?'text-emerald-200':'text-slate-300')}>
+    <span className={'status-dot '+(st.ideal?'status-dot-on':'')} aria-hidden/>
+    {st.ideal?'بيئة نمو مثالية داخل الصوبة':'اضبط الحساسات الثلاثة داخل نطاقاتها الخضراء'}</p>
+  </div></div>}

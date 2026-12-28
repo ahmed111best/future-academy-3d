@@ -453,27 +453,127 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
 function loginPage({setup, locked}) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B1120">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Warshty ورشتي — منصة الورش الافتراضية 3D لمدارس التكنولوجيا التطبيقية">
 <title>Warshty | ورشتي — ${setup ? 'إعداد الأدمن' : 'تسجيل الدخول'}</title>
-<link rel="icon" href="/icon.svg"><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;
-background:radial-gradient(900px 500px at 80% -10%,#123a5c,transparent),#0B1120;color:#fff;
-font-family:system-ui,'Segoe UI',Tahoma,sans-serif;padding:16px}
-.card{width:min(430px,100%);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
-border-radius:26px;padding:30px;backdrop-filter:blur(18px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
-.logo{font-size:42px;font-weight:900;letter-spacing:.5px}.logo span{color:#00F0FF}
-.sub{color:#b9c7d8;line-height:1.9}label{display:block;margin:14px 0 6px;color:#dbeafe;font-size:14px}
-input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);
-background:rgba(0,0,0,.35);color:#fff;font-size:16px}input:focus{outline:2px solid #00F0FF}
-button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;cursor:pointer;
-background:linear-gradient(135deg,#00F0FF,#0090ff);color:#00131f;font-weight:900;font-size:17px}
-.err{display:none;margin-top:14px;padding:11px;border-radius:12px;background:rgba(244,63,94,.16);
-border:1px solid rgba(244,63,94,.5);color:#fecdd3;line-height:1.8}
-.note{font-size:13px;color:#93a7bd;line-height:1.9;margin-top:14px}
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;position:relative;
+overflow-x:hidden;background:#070D1A;color:#F4F8FF;padding:28px 16px;
+font-family:'Cairo',system-ui,'Segoe UI',Tahoma,sans-serif}
+body::before{content:"";position:fixed;inset:-40%;z-index:0;pointer-events:none;
+background:
+ radial-gradient(560px 380px at 82% 12%,rgba(0,240,255,.28),transparent 65%),
+ radial-gradient(620px 420px at 12% 88%,rgba(0,110,255,.30),transparent 65%),
+ radial-gradient(420px 300px at 55% 55%,rgba(124,58,237,.18),transparent 65%),
+ linear-gradient(135deg,#0B1120,#071426 45%,#0A1B33);
+animation:bgShift 16s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;
+background-image:linear-gradient(rgba(125,211,252,.07) 1px,transparent 1px),
+linear-gradient(90deg,rgba(125,211,252,.07) 1px,transparent 1px);
+background-size:44px 44px;
+-webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 100%);
+mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 100%)}
+@keyframes bgShift{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(0,240,255,.35),0 10px 34px rgba(0,180,255,.35)}
+50%{box-shadow:0 0 0 7px rgba(0,240,255,0),0 10px 34px rgba(0,180,255,.35)}}
+@keyframes errIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.card{position:relative;z-index:1;width:min(460px,100%);padding:34px 32px 28px;border-radius:28px;
+background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.045) 55%,rgba(0,240,255,.05));
+border:1px solid rgba(148,220,255,.28);
+box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18),0 0 60px rgba(0,180,255,.10);
+backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+animation:cardIn .55s cubic-bezier(.22,1,.36,1) both}
+.brand{display:flex;align-items:center;gap:14px}
+.gearWrap{flex:0 0 auto;width:64px;height:64px;border-radius:19px;display:grid;place-items:center;
+background:linear-gradient(145deg,rgba(0,240,255,.20),rgba(0,110,255,.14));
+border:1px solid rgba(0,240,255,.45);box-shadow:0 10px 30px rgba(0,180,255,.28),inset 0 1px 0 rgba(255,255,255,.25)}
+.gear{width:40px;height:40px;animation:spinSlow 22s linear infinite;filter:drop-shadow(0 0 7px rgba(0,240,255,.65))}
+.logo{font-size:clamp(34px,8vw,44px);line-height:1.15;font-weight:900;letter-spacing:.4px}
+.logo span{background:linear-gradient(90deg,#00F0FF,#38BDF8,#818CF8);
+-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{margin:2px 0 0;color:#9FB8D4;font-size:13.5px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:7px;margin-top:18px;padding:5px 13px;border-radius:999px;
+font-size:12.5px;font-weight:800;color:#A5F3FC;background:rgba(0,240,255,.09);
+border:1px solid rgba(0,240,255,.35)}
+.pill i{width:7px;height:7px;border-radius:50%;background:#00F0FF;box-shadow:0 0 10px #00F0FF}
+.sub{color:#C3D4E8;line-height:1.95;font-size:15px;margin:14px 0 4px}
+.features{list-style:none;margin:16px 0 4px;padding:14px 16px;border-radius:18px;
+background:rgba(2,10,24,.38);border:1px solid rgba(148,220,255,.16)}
+.features li{display:flex;align-items:center;gap:10px;padding:5px 0;color:#DCEBFA;
+font-size:14px;font-weight:700;line-height:1.7}
+.features svg{flex:0 0 auto}
+label{display:block;margin:16px 0 7px;color:#E2F0FF;font-size:14px;font-weight:800}
+input{width:100%;padding:14px 16px;border-radius:15px;border:1px solid rgba(148,220,255,.30);
+background:rgba(2,10,24,.55);color:#fff;font:inherit;font-size:16px;font-weight:600;
+transition:border-color .18s,box-shadow .18s,background .18s}
+input::placeholder{color:#7E97B3;font-weight:500}
+input:hover{border-color:rgba(148,220,255,.55)}
+input:focus{outline:none;border-color:#00F0FF;background:rgba(2,16,34,.75);
+box-shadow:0 0 0 4px rgba(0,240,255,.16),0 0 24px rgba(0,240,255,.18)}
+input:-webkit-autofill{-webkit-text-fill-color:#fff;caret-color:#fff;
+-webkit-box-shadow:0 0 0 60px #0A1830 inset;box-shadow:0 0 0 60px #0A1830 inset}
+button{width:100%;margin-top:22px;padding:15px 18px;border:0;border-radius:15px;cursor:pointer;
+font:inherit;font-weight:900;font-size:17px;color:#00131F;
+background:linear-gradient(120deg,#00F0FF,#00B4FF 55%,#38BDF8);
+transition:transform .15s,filter .15s,opacity .15s;animation:pulseGlow 2.8s ease-in-out infinite}
+button:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0) scale(.99)}
+button:focus-visible{outline:3px solid rgba(0,240,255,.55);outline-offset:3px}
+button:disabled{opacity:.65;cursor:wait;animation:none}
+.err{display:none;margin-top:16px;padding:12px 15px;border-radius:14px;font-weight:700;
+background:rgba(244,63,94,.15);border:1px solid rgba(251,113,133,.55);color:#FFE4E6;
+line-height:1.85;animation:errIn .25s ease both}
+.note{font-size:13px;color:#8FA9C4;line-height:1.9;margin:18px 0 0;text-align:center;font-weight:600}
+#codes{display:none;margin-top:18px;padding:18px;border-radius:18px;line-height:2;
+background:linear-gradient(160deg,rgba(0,240,255,.11),rgba(0,110,255,.06));
+border:1px solid rgba(0,240,255,.5);box-shadow:0 16px 44px rgba(0,0,0,.35)}
+#codes b{font-size:15.5px;line-height:1.9}
+#codes p{margin:6px 0;color:#B9CDE4;font-size:13px;line-height:1.9;font-weight:600}
+#codesList{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:16.5px;font-weight:700;
+letter-spacing:1.5px;line-height:2.05;margin:10px 0;padding:12px 14px;border-radius:13px;text-align:center;
+background:rgba(2,10,24,.65);border:1px dashed rgba(0,240,255,.5);color:#A5F3FC;
+user-select:all;overflow-x:auto;white-space:pre}
+#copyCodes{margin-top:8px;background:rgba(255,255,255,.08);color:#E0F2FE;animation:none;
+border:1px solid rgba(148,220,255,.45);box-shadow:none;font-size:15.5px;padding:13px}
+#copyCodes:hover:not(:disabled){background:rgba(0,240,255,.14)}
+#enterBtn{margin-top:12px}
+@media (max-width:480px){
+ body{padding:16px 12px}
+ .card{padding:26px 20px 22px;border-radius:24px}
+ .gearWrap{width:54px;height:54px;border-radius:16px}
+ .gear{width:34px;height:34px}
+ .features{padding:11px 13px}
+ .features li{font-size:13.5px}
+ button{font-size:16px}
+ #codesList{font-size:14.5px;letter-spacing:1px}
+}
+@media (prefers-reduced-motion:reduce){
+ body::before,.gear,button,.card,.err{animation:none}
+}
 </style></head><body><main class="card">
-<div class="logo">⚙️ Warshty <span>ورشتي</span></div>
+<div class="brand">
+<div class="gearWrap" aria-hidden="true"><svg class="gear" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gearGrad" x1="0" y1="0" x2="100" y2="100"><stop stop-color="#00F0FF"/><stop offset="1" stop-color="#0090FF"/></linearGradient></defs><g fill="url(#gearGrad)"><rect x="44" y="4" width="12" height="20" rx="4"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(45 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(90 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(135 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(180 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(225 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(270 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(315 50 50)"/><circle cx="50" cy="50" r="27"/></g><circle cx="50" cy="50" r="12" fill="#0B1B31"/><circle cx="50" cy="50" r="12" fill="none" stroke="#00F0FF" stroke-width="2.5"/></svg></div>
+<div><div class="logo">Warshty <span>ورشتي</span></div>
+<p class="tagline">منصة الورش الافتراضية 3D</p></div>
+</div>
+<span class="pill"><i></i>${locked ? 'الورشة مقفولة مؤقتًا' : setup ? 'إعداد أول مرة — حساب الأدمن' : 'دخول آمن للمستخدمين المسجلين'}</span>
 <p class="sub">${locked ? '🔒 الورشة مقفولة مؤقتًا من الأدمن. حاول لاحقًا.' :
   setup ? 'أول تشغيل: أنشئ حساب الأدمن الوحيد بإيميلك وكلمة مرور قوية. الجهاز اللي انت عليه دلوقتي هيبقى جهاز الأدمن المرتبط، ودخول الأدمن بعد كده من جهازك ده بس. بعدها يُقفل الإعداد نهائيًا، وانت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
   'الورشة مقفولة للمستخدمين المسجلين فقط. سجل دخولك باسم المستخدم وكلمة المرور اللي الأدمن عملهملك.'}</p>
+<ul class="features">
+<li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ورش افتراضية ثلاثية الأبعاد تفاعلية</li>
+<li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>حسابات آمنة للمعلمين والطلاب وأولياء الأمور</li>
+<li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>متابعة وتقييم داخل الورشة من أي جهاز</li>
+</ul>
 <form id="f" method="post" action="${setup ? '/api/auth/setup' : '/api/auth/login'}" onsubmit="return false">
 ${setup ? `<label>اسم الأدمن</label><input name="name" required autocomplete="name" placeholder="اسمك">
 <label>إيميل الأدمن</label><input name="email" type="email" required autocomplete="email" dir="ltr" placeholder="you@example.com">`
@@ -485,11 +585,10 @@ ${setup ? '' : `<div id="rec" style="display:none"><label>كود الاسترد�
 <div class="err" id="e" role="alert"></div>
 <button id="btn">${setup ? 'إنشاء حساب الأدمن وربط جهازي' : 'دخول ورشتي'}</button>
 </form>
-<div id="codes" style="display:none;margin-top:16px;padding:14px;border-radius:14px;
-background:rgba(0,240,255,.08);border:1px solid rgba(0,240,255,.45);line-height:2">
+<div id="codes">
 <b>🔑 أكواد الاسترداد — احفظها في مكان آمن دلوقتي، مش هتظهر تاني.</b>
-<p style="margin:6px 0;color:#b9c7d8;font-size:13px">كل كود يستخدم مرة واحدة لإضافة جهاز أدمن جديد لو غيّرت جهازك أو مسحت الكوكيز.</p>
-<pre id="codesList" dir="ltr" style="font-size:16px;line-height:1.9;margin:8px 0"></pre>
+<p>كل كود يستخدم مرة واحدة لإضافة جهاز أدمن جديد لو غيّرت جهازك أو مسحت الكوكيز.</p>
+<pre id="codesList" dir="ltr"></pre>
 <button type="button" id="copyCodes">نسخ الأكواد</button>
 <button type="button" id="enterBtn">حفظتها، ادخل ورشتي</button></div>
 <p class="note">نسيت كلمة المرور؟ الأدمن وحده يقدر يعيد تعيينها من لوحة التحكم.</p>
