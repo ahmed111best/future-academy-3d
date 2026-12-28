@@ -8,7 +8,14 @@ const app = new pc.Application(canvas, {
 app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
 window.addEventListener('resize', () => app.resizeCanvas());
-app.scene.ambientLight = new pc.Color(0.38, 0.44, 0.56);
+// Vibrant cosmic palette (shared with the HUD CSS in index.html)
+const COSMIC = { nebula: '#12002e', nebula2: '#2a0057', violet: '#7c1d9e', magenta: '#e0218a',
+  pink: '#ff4fd8', electric: '#2e6bff', sky: '#38c8ff', ice: '#b9f2ff' };
+const hexColor = hex => new pc.Color().fromString(hex);
+app.scene.ambientLight = new pc.Color(0.45, 0.32, 0.68); // violet nebula ambience, kept bright for readability
+app.scene.fog.type = pc.FOG_LINEAR;
+app.scene.fog.color = hexColor(COSMIC.nebula2);
+app.scene.fog.start = 17; app.scene.fog.end = 40; // gentle depth haze, stations stay clear
 app.start();
 
 const mat = (r, g, b, e) => {
@@ -18,17 +25,25 @@ const mat = (r, g, b, e) => {
   m.metalness = 0.3; m.gloss = 0.55; m.update();
   return m;
 };
+const matHex = (diffuse, emissive) => { // cosmic material straight from the palette
+  const d = hexColor(diffuse), e = emissive ? hexColor(emissive) : null;
+  return mat(d.r, d.g, d.b, e ? [e.r, e.g, e.b] : undefined);
+};
+// Semantic task colours (green=done, red=fault, gold=jewellery, leaf=crops) stay
+// distinguishable, tinted into the cosmic palette; everything else is palette-native.
 const M = {
-  floor: mat(0.08, 0.12, 0.22), wall: mat(0.10, 0.16, 0.30), steel: mat(0.55, 0.60, 0.68),
-  dark: mat(0.12, 0.13, 0.16), neon: mat(0, 0.35, 0.4, [0, 0.94, 1]), gold: mat(0.72, 0.52, 0.1, [0.9, 0.6, 0.1]),
-  green: mat(0.1, 0.5, 0.2, [0.1, 0.9, 0.3]), red: mat(0.6, 0.12, 0.12, [0.9, 0.15, 0.15]),
-  car: mat(0.05, 0.45, 0.75), tire: mat(0.05, 0.05, 0.06), box: mat(0.75, 0.55, 0.30),
-  screen: mat(0.02, 0.10, 0.16, [0, 0.5, 0.7]), white: mat(0.92, 0.93, 0.95),
-  pink: mat(0.85, 0.35, 0.6, [0.6, 0.15, 0.35]), purple: mat(0.45, 0.3, 0.8, [0.35, 0.2, 0.7]),
-  orange: mat(0.9, 0.5, 0.12, [0.7, 0.3, 0.05]), leaf: mat(0.15, 0.6, 0.2, [0.05, 0.4, 0.1]),
-  soil: mat(0.35, 0.22, 0.12), water: mat(0.1, 0.4, 0.85, [0.05, 0.3, 0.8]),
-  gemR: mat(0.8, 0.05, 0.2, [0.9, 0.1, 0.25]), gemB: mat(0.05, 0.3, 0.9, [0.1, 0.4, 1]),
-  gemG: mat(0.05, 0.8, 0.35, [0.1, 0.95, 0.4]), glass: mat(0.5, 0.8, 0.9, [0.2, 0.5, 0.6]),
+  floor: mat(0.11, 0.03, 0.27), wall: matHex(COSMIC.nebula2), steel: mat(0.62, 0.72, 0.92),
+  dark: matHex(COSMIC.nebula), neon: matHex(COSMIC.electric, COSMIC.sky), gold: mat(0.85, 0.55, 0.15, [0.95, 0.45, 0.35]),
+  green: mat(0.08, 0.72, 0.42, [0.10, 0.90, 0.52]), red: matHex(COSMIC.magenta, COSMIC.pink),
+  car: matHex(COSMIC.electric, COSMIC.violet), tire: mat(0.07, 0.02, 0.16), box: mat(0.62, 0.36, 0.72),
+  screen: matHex(COSMIC.nebula, COSMIC.sky), white: matHex(COSMIC.ice),
+  pink: matHex(COSMIC.pink, COSMIC.magenta), purple: matHex(COSMIC.violet, COSMIC.magenta),
+  orange: mat(0.95, 0.45, 0.12, [0.85, 0.30, 0.20]), leaf: mat(0.10, 0.72, 0.38, [0.05, 0.55, 0.35]),
+  soil: mat(0.30, 0.11, 0.34), water: matHex(COSMIC.electric, COSMIC.sky),
+  gemR: matHex(COSMIC.magenta, COSMIC.pink), gemB: matHex(COSMIC.electric, COSMIC.sky),
+  gemG: mat(0.08, 0.85, 0.48, [0.10, 0.95, 0.55]), glass: matHex(COSMIC.ice, COSMIC.sky),
+  magenta: matHex(COSMIC.magenta, COSMIC.pink), electric: matHex(COSMIC.electric, COSMIC.sky),
+  ice: matHex(COSMIC.ice, COSMIC.sky),
 };
 function part(parent, type, material, x, y, z, sx, sy, sz, rx, ry, rz) {
   const e = new pc.Entity();
@@ -43,16 +58,22 @@ part(root, 'box', M.floor, 0, -0.1, 0, 22, 0.2, 16);
 part(root, 'box', M.wall, 0, 3.5, -8, 22, 7, 0.3);
 part(root, 'box', M.wall, -11, 3.5, 0, 0.3, 7, 16);
 part(root, 'box', M.wall, 11, 3.5, 0, 0.3, 7, 16);
-for (let i = -3; i <= 3; i++) part(root, 'box', M.neon, i * 3, 0.02, 0, 0.08, 0.04, 15);
+for (let i = -3; i <= 3; i++) part(root, 'box', i % 2 ? M.pink : M.neon, i * 3, 0.02, 0, 0.08, 0.04, 15);
+part(root, 'box', M.magenta, 0, 6.85, -7.8, 22, 0.12, 0.08); // nebula trim on the back wall
+part(root, 'box', M.electric, 0, 0.18, -7.8, 22, 0.12, 0.08);
+for (let i = 0; i < 42; i++) { // deterministic star dots on the back wall (cosmic backdrop)
+  const sx = -10 + ((i * 37) % 200) / 10, sy = 0.7 + ((i * 53) % 58) / 10, ss = 0.05 + (i % 3) * 0.03;
+  part(root, 'sphere', [M.ice, M.pink, M.neon][i % 3], sx, sy, -7.82, ss, ss, ss);
+}
 for (let i = -2; i <= 2; i++) {
   part(root, 'cylinder', M.dark, i * 4, 6.4, 0, 0.06, 1.2, 0.06);
-  part(root, 'sphere', M.gold, i * 4, 5.75, 0, 0.45, 0.45, 0.45);
+  part(root, 'sphere', i % 2 ? M.pink : M.ice, i * 4, 5.75, 0, 0.45, 0.45, 0.45);
   const l = new pc.Entity();
-  l.addComponent('light', { type: 'point', color: new pc.Color(1, 0.85, 0.6), intensity: 0.55, range: 13 });
+  l.addComponent('light', { type: 'point', color: hexColor([COSMIC.pink, COSMIC.sky, COSMIC.electric][(i + 2) % 3]), intensity: 0.7, range: 13 });
   l.setLocalPosition(i * 4, 5.6, 0); root.addChild(l);
 }
 const sun = new pc.Entity();
-sun.addComponent('light', { type: 'directional', color: new pc.Color(0.9, 0.95, 1), intensity: 1.1, castShadows: true, shadowResolution: 1024 });
+sun.addComponent('light', { type: 'directional', color: hexColor(COSMIC.ice), intensity: 1.15, castShadows: true, shadowResolution: 1024 });
 sun.setLocalEulerAngles(50, -35, 0); root.addChild(sun);
 const sparks = [];
 function burst(x, y, z, material) {
@@ -269,7 +290,7 @@ function station(id) { const e = new pc.Entity(id); e.enabled = false; root.addC
 
 // Camera + orbit/pick
 const camera = new pc.Entity('camera');
-camera.addComponent('camera', { clearColor: new pc.Color(0.043, 0.067, 0.125), fov: 55, nearClip: 0.1, farClip: 100 });
+camera.addComponent('camera', { clearColor: hexColor(COSMIC.nebula), fov: 55, nearClip: 0.1, farClip: 100 });
 root.addChild(camera);
 let yaw = 0, pitch = 24, dist = 15.5;
 function placeCamera() {
@@ -464,9 +485,9 @@ const PANELS = {
     const ctx = cv.getContext('2d'); const path = [];
     for (let i = 0; i <= 24; i++) path.push({ x: 15 + i * 11.25, y: 60 + Math.sin(i / 24 * Math.PI * 2) * 34 });
     const hit = new Set();
-    const draw = () => { ctx.clearRect(0, 0, 300, 120); ctx.strokeStyle = '#f472b6'; ctx.setLineDash([5, 5]); ctx.beginPath();
+    const draw = () => { ctx.clearRect(0, 0, 300, 120); ctx.strokeStyle = COSMIC.pink; ctx.setLineDash([5, 5]); ctx.beginPath();
       path.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#4ade80'; hit.forEach(i => { ctx.beginPath(); ctx.arc(path[i].x, path[i].y, 5, 0, 7); ctx.fill(); }); };
+      ctx.fillStyle = COSMIC.sky; hit.forEach(i => { ctx.beginPath(); ctx.arc(path[i].x, path[i].y, 5, 0, 7); ctx.fill(); }); };
     draw();
     let drawing = false;
     const traceAt = e => { const rct = cv.getBoundingClientRect();
