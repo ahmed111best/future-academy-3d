@@ -143,7 +143,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 			loaded: 0,
 			done: false,
 		};
-		return fetch(file).then(function (response) {
+		function handle(response) {
 			if (!response.ok) {
 				return Promise.reject(new Error(`Failed loading file '${file}'`));
 			}
@@ -152,7 +152,30 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 				return Promise.resolve(tr);
 			}
 			return tr.arrayBuffer();
-		});
+		}
+		// Warshty patch: the uncompressed .wasm exceeds GitHub's 25MB web-upload
+		// limit, so only index.wasm.gz is uploaded. Fetch it and decompress in
+		// the browser; fall back to the plain .wasm when present (local builds).
+		if (file.endsWith('.wasm') && typeof DecompressionStream !== 'undefined') {
+			return fetch(`${file}.gz`).then(function (response) {
+				if (!response.ok || !response.body) {
+					return fetch(file).then(handle);
+				}
+				const encoding = response.headers.get('content-encoding') || '';
+				if (encoding.includes('gzip')) {
+					// Server already decompressed it for us.
+					return handle(response);
+				}
+				const decompressed = new Response(
+					response.body.pipeThrough(new DecompressionStream('gzip')),
+					{ headers: [['content-type', 'application/wasm']] },
+				);
+				return handle(decompressed);
+			}).catch(function () {
+				return fetch(file).then(handle);
+			});
+		}
+		return fetch(file).then(handle);
 	}
 
 	function retry(func, attempts = 1) {
