@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#12002e">
 <title>Warshty ورشتي — نسخة PlayCanvas | 10 ورش</title>
 <style>
   :root{--nebula:#12002e;--nebula-2:#2a0057;--violet:#7c1d9e;--magenta:#e0218a;--pink:#ff4fd8;--electric:#2e6bff;--sky:#38c8ff;--ice:#b9f2ff}
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 18% 8%,rgba(224,33,138,.38),transparent 42%),radial-gradient(ellipse at 86% 16%,rgba(46,107,255,.42),transparent 46%),radial-gradient(ellipse at 55% 92%,rgba(124,29,158,.45),transparent 52%),linear-gradient(160deg,var(--nebula-2),var(--nebula) 58%);color:var(--ice);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
   ::selection{background:var(--magenta);color:#fff}
-  #app{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #app{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(10,0,32,.55) 100%)}
   .hud{position:fixed;z-index:5;background:linear-gradient(145deg,rgba(18,0,46,.90),rgba(42,0,87,.86));border:1px solid rgba(255,79,216,.55);border-radius:14px;backdrop-filter:blur(8px);padding:10px 12px;box-shadow:0 0 18px rgba(124,29,158,.55),0 0 6px rgba(56,200,255,.35);color:var(--ice)}
   #title{top:10px;inset-inline-start:10px;max-width:300px}
   #title h1{margin:0;font-size:19px;color:var(--pink);background:linear-gradient(90deg,var(--pink),var(--sky));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -48,6 +50,7 @@
 </head>
 <body>
 <canvas id="app"></canvas>
+<div id="vignette"></div>
 <div class="hud" id="title"><h1>Warshty ورشتي</h1><p>نسخة PlayCanvas — 10 ورش تفاعلية، محرك مفتوح المصدر محليًا</p><div id="score"></div></div>
 <div class="hud" id="hint">اسحب للتدوير • عجلة الفأرة للتقريب • اضغط على المحطة المضيئة لتنفيذ خطوة</div>
 <div class="hud" id="tasks"><h2 id="taskTitle">مهام الورشة</h2><ol id="taskList"></ol></div>
