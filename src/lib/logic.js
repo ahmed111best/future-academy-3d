@@ -14,7 +14,7 @@ import {WORKSHOP_DEFS} from './workshops.js';
 export const WORKSHOPS=Object.fromEntries(WORKSHOP_DEFS.map(w=>[w.id,{...w,tasks:w.steps}]));
 export const normalize=s=>String(s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 export function filterSchools({cat='الكل',q='',gov=''}={}){const n=normalize(q);return SCHOOLS.filter(s=>(cat==='الكل'||s.cat===cat)&&(!gov||normalize(s.gov).includes(normalize(gov)))&&(!n||normalize(s.name+s.spec+s.partner+s.gov).includes(n)))}
-export function eligibility(score,age){score=+score;age=+age;if(!score||!age)return{ok:false,msg:'أدخل المجموع والسن',schools:[]};if(age>=18)return{ok:false,msg:'السن لازم يكون أقل من 18 سنة',schools:[]};const schools=SCHOOLS.filter(s=>score>=s.min);return{ok:schools.length>0,msg:schools.length?`مناسب مبدئيًا لـ ${schools.length} مدرسة حسب الحد الاسترشادي`:'المجموع أقل من الحدود الاسترشادية الحالية، راجع تنسيق السنة',schools}}
+export function eligibility(score,age){score=+score;age=+age;if(!score||!age)return{ok:false,msg:'أدخل المجموع والسن',schools:[]};if(age>=18)return{ok:false,msg:'يجب أن يكون السن أقل من 18 سنة',schools:[]};const schools=SCHOOLS.filter(s=>score>=s.min);return{ok:schools.length>0,msg:schools.length?`مناسب مبدئيًا لـ ${schools.length} مدرسة حسب الحد الاسترشادي`:'المجموع أقل من الحدود الاسترشادية الحالية، راجع تنسيق السنة',schools}}
 export function passCode(name,spec){let h=0;for(const c of name+spec)h=(h*31+c.charCodeAt(0))>>>0;return'WS-'+h.toString(36).toUpperCase().padStart(6,'0').slice(0,6)}
 export function bridgeMessage(workshop){return{type:'CHANGE_SCENE',gameObject:'WorkshopManager',method:'LoadWorkshop',value:WORKSHOPS[workshop]?.scene||workshop}}
 export function scoreTasks(done,total){return total?Math.round(done/total*100):0}
@@ -28,7 +28,7 @@ export function validateBooking(f={}){
  req('name','اسم الطالب');req('school','اسم المدرسة');req('department','القسم');req('workshop','الورشة');
  req('grade','الصف الدراسي');req('gov','المحافظة');req('device','نوع الجهاز');
  req('guardianName','اسم ولي الأمر');req('guardianPhone','رقم هاتف ولي الأمر');
- if(String(f.name||'').trim().length>0&&String(f.name).trim().split(/\s+/).length<2)errors.name='اكتب اسم الطالب ثنائي على الأقل';
+ if(String(f.name||'').trim().length>0&&String(f.name).trim().split(/\s+/).length<2)errors.name='اكتب اسم الطالب ثنائيًا على الأقل';
  const phone=String(f.guardianPhone||'').replace(/[\s-]/g,'');
  if(phone&&!/^(\+?20)?01[0125]\d{8}$/.test(phone))errors.guardianPhone='رقم هاتف ولي الأمر غير صحيح (مثال: 01012345678)';
  if(parseSupervisors(f.supervisors).length===0)errors.supervisors='اكتب اسم مدرس قائم واحد على الأقل، وافصل بين الأسماء بفاصلة';

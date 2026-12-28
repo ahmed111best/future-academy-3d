@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Background3D from './components/Background3D.jsx';
 import CityLab from './components/CityLab.jsx';
+import LobbyHero from './components/LobbyHero.jsx';
 import {SCHOOLS,WORKSHOPS,DEPARTMENTS,GRADES,filterSchools,eligibility,nextSlots,validateBooking,buildPass} from './lib/logic.js';
+import {getStoredLang,storeLang,setDocumentLang,localeFor,observeTranslations,t as tr} from './lib/i18n.js';
 const GOVS=['القاهرة','الجيزة','الإسكندرية','المنوفية','مطروح','العاشر من رمضان','أخرى'];
 const GUIDE=[
 ['نظام الدراسة','gradCap','3 سنوات • 70% تدريب عملي بالمصانع • 30% نظري • مصروفات رمزية 100-200 جنيه'],
@@ -62,6 +64,7 @@ const PATHS={
  crown:<path d="m4 8 4 3.5L12 5l4 6.5L20 8l-1.6 10H5.6L4 8Z"/>,
  cpu:<><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></>,
  layers:<><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></>,
+ globe:<><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></>,
 };
 function Icon({n,size=18,className=''}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -109,6 +112,10 @@ const VIEW_HASH={city:'lab',guide:'guide',schools:'schools',booking:'booking',bo
 const HASH_VIEW={lab:'city',guide:'guide',schools:'schools',booking:'booking',bookings:'bookings',admin:'admin'};
 
 export default function App(){
+ const [lang,setLang]=useState(getStoredLang);
+ const toggleLang=()=>setLang(l=>l==='en'?'ar':'en');
+ useEffect(()=>{storeLang(lang);setDocumentLang(lang);
+  return observeTranslations(document.getElementById('root'),()=>lang)},[lang]);
  const [labTotals,setLabTotals]=useState({steps:0,total:40,points:0,badges:0,percent:0});
  const [role,setRole]=useState(localStorage.getItem('warshty-role')||'فني متدرب');
  const [perf,setPerf]=useState(localStorage.getItem('warshty-perf')==='1');
@@ -139,8 +146,10 @@ export default function App(){
    if(res&&res.ok){const d=await res.json();setBookings(b=>[d.booking,...b])}
    setPass(r.pass);localStorage.setItem('warshty-pass',JSON.stringify(r.pass))};
  const setF=(k,v)=>{setForm(f=>({...f,[k]:v}));setFormErrors(e=>({...e,[k]:undefined}))};
- const sharePass=async()=>{if(!pass)return;const text=`بطاقة دخول ورشة Warshty ورشتي\nالطالب: ${pass.name} • ${pass.grade||''}\nالمدرسة: ${pass.school||'—'} • القسم: ${pass.department||'—'}\nالورشة: ${pass.workshop||pass.spec}\nالمدرسون القائمون: ${(pass.supervisors||[]).join('، ')||'—'}\nولي الأمر: ${pass.guardianName||'—'} ${pass.guardianPhone||''}\nالكود: ${pass.code}`;
-   if(navigator.share)await navigator.share({title:'بطاقة دخول 3D',text}).catch(()=>{});else await navigator.clipboard?.writeText(text)};
+ const sharePass=async()=>{if(!pass)return;const text=lang==='en'
+   ?`Warshty workshop entry pass\nStudent: ${pass.name} • ${pass.grade||''}\nSchool: ${pass.school||'—'} • Department: ${pass.department||'—'}\nWorkshop: ${pass.workshop||pass.spec}\nSupervising teachers: ${(pass.supervisors||[]).join(', ')||'—'}\nParent: ${pass.guardianName||'—'} ${pass.guardianPhone||''}\nCode: ${pass.code}`
+   :`بطاقة دخول ورشة Warshty ورشتي\nالطالب: ${pass.name} • ${pass.grade||''}\nالمدرسة: ${pass.school||'—'} • القسم: ${pass.department||'—'}\nالورشة: ${pass.workshop||pass.spec}\nالمدرسون القائمون: ${(pass.supervisors||[]).join('، ')||'—'}\nولي الأمر: ${pass.guardianName||'—'} ${pass.guardianPhone||''}\nالكود: ${pass.code}`;
+   if(navigator.share)await navigator.share({title:tr('بطاقة دخول 3D','3D entry pass',lang),text}).catch(()=>{});else await navigator.clipboard?.writeText(text)};
  const [view,setView]=useState(()=>HASH_VIEW[location.hash.replace('#','')]||'city');
  const [enginesOpen,setEnginesOpen]=useState(false);
  const go=v=>{setView(v);setEnginesOpen(false);
@@ -153,15 +162,15 @@ export default function App(){
    if(view==='bookings'&&me.role==='student')setView('city')},[me,view]);
  const level=Math.floor(labTotals.points/250)+1;
  const xpInLevel=labTotals.points%250,xpPct=Math.round(xpInLevel/250*100),xpToNext=250-xpInLevel;
- const tourSteps=[['city','دي مدينة الورش — بيتك في اللعبة، اختر دورك من الدوك الجانبي'],
+ const tourSteps=[['city','هذه مدينة الورش — موطنك في اللعبة، اختر دورك من الشريط الجانبي'],
   ['city','ادخل أي ورشة واضغط العناصر المضيئة واجمع النقاط والشارات'],
   ['guide','اقلب البطاقات لتعرف نظام الدراسة وافحص أهليتك'],
-  ['schools','فلتر المدارس وقارن بينها قبل ما تختار'],
-  ['booking','احجز ورشتك واصدر بطاقتك وشهادتك']];
+  ['schools','صفِّ المدارس وقارن بينها قبل أن تختار'],
+  ['booking','احجز ورشتك وأصدر بطاقتك وشهادتك']];
  const startTour=()=>{setTour(1);go('city')};
  const navItems=[['city','مدينة الورش','city'],['guide','الدليل','book'],['schools','المدارس','map'],['booking','الحجز','ticket'],
   ...(me&&me.role!=="student"?[['bookings','الحجوزات','layers']]:[]),
-  ...(me?.role==="admin"?[['admin','الأدمن','shield']]:[])];
+  ...(me?.role==="admin"?[['admin','المسؤول','shield']]:[])];
  const viewCls=(v,extra='')=>'view-panel '+(view===v?'view-enter view-active block ':'view-hidden hidden ')+extra;
  return <div className="game-shell min-h-screen text-white">
  <Background3D performance={perf} reduced={reduced}/>
@@ -169,7 +178,7 @@ export default function App(){
  {/* ===== Side dock (RTL: right) ===== */}
  <aside className="dock dock-side fixed right-3 top-3 bottom-3 z-50 w-[92px] max-lg:hidden print:hidden
    flex flex-col items-center gap-1.5 py-3 px-2 rounded-[1.75rem] backdrop-blur-xl bg-slate-900/65
-   border border-white/10 shadow-2xl" aria-label="دوك التنقل">
+   border border-white/10 shadow-2xl" aria-label="شريط التنقل">
   <button onClick={()=>go('city')} className="dock-logo flex flex-col items-center gap-1 mb-1 group relative"
    aria-label="Warshty ورشتي — مدينة الورش">
    <span className="logo-mark"><Icon n="gear" size={24}/></span>
@@ -213,6 +222,10 @@ export default function App(){
     <small className="block text-[10px] text-slate-400 leading-none max-w-full truncate">{me.roleAr}</small>
     {locked&&<Icon n="lock" size={13} className="text-rose-300"/>}
    </div>}
+   <button className="dock-lang btn-ghost !py-1.5 !px-1 !text-[11px] justify-center" onClick={toggleLang}
+    aria-label={lang==='en'?'تبديل اللغة إلى العربية':'تبديل اللغة إلى الإنجليزية'}
+    title={lang==='en'?'العربية':'English'}>
+    <Icon n="globe" size={14}/><span dir="ltr">{lang==='en'?'عربي':'EN'}</span></button>
    <button className="dock-logout btn-ghost !py-1.5 !px-1 !text-[11px] justify-center !text-rose-200" title="تسجيل الخروج" onClick={logout}>
     <Icon n="logout" size={14}/>خروج</button>
   </div>
@@ -250,6 +263,10 @@ export default function App(){
    <button className="hud-engines btn-ghost !py-2 !px-2.5 shrink-0" aria-expanded={enginesOpen} aria-haspopup="menu"
     title="محركات اللعبة: Godot وPlayCanvas وUnity" onClick={()=>setEnginesOpen(o=>!o)}>
     <Icon n="gamepad" size={17}/><span className="max-md:hidden">المحركات</span></button>
+   <button className="hud-lang btn-ghost !py-2 !px-2.5 shrink-0" onClick={toggleLang}
+    aria-label={lang==='en'?'تبديل اللغة إلى العربية':'تبديل اللغة إلى الإنجليزية'}
+    title={lang==='en'?'العربية':'English'}>
+    <Icon n="globe" size={17}/><span dir="ltr" className="font-black">{lang==='en'?'عربي':'EN'}</span></button>
    <button className="hud-tour btn-ghost !py-2 !px-2.5 shrink-0 lg:hidden" title="جولة تعريفية" onClick={startTour}>
     <Icon n="compass" size={17}/></button>
    <button className="hud-logout btn-ghost !py-2 !px-2.5 shrink-0 lg:hidden !text-rose-200" title="تسجيل الخروج" onClick={logout}>
@@ -274,7 +291,7 @@ export default function App(){
   <div className="flex items-center gap-2.5 mb-3">
    <IconBadge n="gamepad" size={20}/>
    <div className="leading-tight"><b className="block">محركات اللعبة</b>
-   <small className="block text-slate-400 text-xs">افتح نسخة الورشة على المحرك اللي تحبه</small></div>
+   <small className="block text-slate-400 text-xs">افتح نسخة الورشة على المحرك الذي تفضّله</small></div>
    <button className="btn-ghost !p-1.5 mr-auto" aria-label="إغلاق قائمة المحركات" onClick={()=>setEnginesOpen(false)}>
     <Icon n="close" size={16}/></button>
   </div>
@@ -291,10 +308,12 @@ export default function App(){
  {/* ===== Stage: one view at a time ===== */}
  <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[176px] lg:pt-[104px] pb-32 lg:pb-8">
   <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
+   <LobbyHero navItems={navItems} view={view} go={go} totals={labTotals}
+    level={level} role={role} reduced={reduced}/>
    <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
   </div>
  <section id="guide" aria-hidden={view!=='guide'} className={viewCls('guide','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
-  <SectionHead icon="book" kicker="قبل ما تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"
+  <SectionHead icon="book" kicker="قبل أن تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"
    sub="أربع بطاقات تلخص الصورة كلها — اضغط أي بطاقة لقلبها وقراءة التفاصيل."/>
   <div className="grid md:grid-cols-4 max-md:grid-cols-1 sm:grid-cols-2 gap-4">
    {GUIDE.map(g=><Flip key={g[0]} {...{title:g[0],icon:g[1],body:g[2]}}/>)}</div>
@@ -302,7 +321,7 @@ export default function App(){
    <div className="flex items-center gap-3 flex-wrap">
     <IconBadge n="checkCircle" size={22}/>
     <div><h3 className="font-black text-xl leading-7">فاحص الأهلية السريع</h3>
-    <p className="text-slate-400 text-sm">اكتب مجموعك وسنك وهنقولك المدارس المناسبة ليك استرشاديًا.</p></div>
+    <p className="text-slate-400 text-sm">أدخل مجموعك وسنّك وسنعرض لك المدارس المناسبة استرشاديًا.</p></div>
    </div>
    <div className="flex gap-3 flex-wrap mt-5 items-end">
     <Field label="مجموع الإعدادية"><input className="input !w-44" type="number" placeholder="مثال: 240" value={score} onChange={e=>setScore(e.target.value)}/></Field>
@@ -317,8 +336,8 @@ export default function App(){
   </div></section>
 
  <section id="schools" aria-hidden={view!=='schools'} className={viewCls('schools','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
-  <SectionHead icon="map" kicker="اختار طريقك" title="خريطة التخصصات والمدارس"
-   sub="فلتر حسب القطاع أو المحافظة، وقارن بين مدرستين أو ثلاث قبل ما تحجز ورشتك."/>
+  <SectionHead icon="map" kicker="اختر طريقك" title="خريطة التخصصات والمدارس"
+   sub="صفِّ حسب القطاع أو المحافظة، وقارن بين مدرستين أو ثلاث قبل ما تحجز ورشتك."/>
   <div className="glass panel-card rounded-[2rem] p-4 mb-5 flex gap-2 flex-wrap items-center">
    <div className="flex gap-2 flex-wrap" role="group" aria-label="تصنيف المدارس">
     {['الكل','اتصالات','صناعة','تجارة','متخصصة'].map(c=>
@@ -335,7 +354,7 @@ export default function App(){
   {schools.length===0?<div className="glass panel-card rounded-[2rem] p-10 text-center">
     <IconBadge n="search" size={28} className="mx-auto"/>
     <p className="font-bold text-lg mt-4">لا نتائج مطابقة</p>
-    <p className="text-slate-400 text-sm mt-1">جرّب كلمة أخرى أو أعد ضبط الفلاتر.</p></div>:
+    <p className="text-slate-400 text-sm mt-1">جرّب كلمة أخرى أو أعد ضبط عوامل التصفية.</p></div>:
   <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-4">{schools.map(s=>{
     const picked=compare.includes(s.id);
     return <article key={s.id} className={'glass card3d school-card rounded-[1.75rem] p-5 '+(picked?'school-card-on':'')}>
@@ -365,8 +384,8 @@ export default function App(){
  </section>
 
  <section id="booking" aria-hidden={view!=='booking'} className={viewCls('booking','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
-  <SectionHead icon="ticket" kicker="خطوتك الجاية" title="حجز الورشة وإصدار الشهادة التجريبية"
-   sub="فورم تسجيل الورشة نفسها: بيانات الطالب والمدرسة والقسم والورشة والمدرسين القائمين وولي الأمر، وتظهر كلها على بطاقة الدخول والشهادة."/>
+  <SectionHead icon="ticket" kicker="خطوتك التالية" title="حجز الورشة وإصدار الشهادة التجريبية"
+   sub="نموذج تسجيل الورشة نفسه: بيانات الطالب والمدرسة والقسم والورشة والمدرسين القائمين وولي الأمر، وتظهر كلها على بطاقة الدخول والشهادة."/>
   <div className="grid lg:grid-cols-2 gap-5 items-start">
    <form onSubmit={book} noValidate className="glass panel-card rounded-[2rem] p-6 space-y-4">
     <div className="flex items-center gap-3 pb-4 border-b border-white/10">
@@ -394,12 +413,12 @@ export default function App(){
      <Field label="نوع الجهاز" error={formErrors.device}><select className="input" value={form.device} onChange={e=>setF('device',e.target.value)}>
       <option>موبايل</option><option>تابلت</option><option>كمبيوتر</option><option>نظارة VR</option></select></Field>
      <Field label="موعد الورشة القادم"><select className="input" value={form.slot} onChange={e=>setF('slot',e.target.value)}>
-      <option value="">أقرب موعد</option>{slots.map(s=><option key={s} value={s}>{new Date(s).toLocaleString('ar-EG')}</option>)}</select></Field>
+      <option value="">أقرب موعد</option>{slots.map(s=><option key={s} value={s}>{new Date(s).toLocaleString(localeFor(lang))}</option>)}</select></Field>
     </div>
     {me?.role==="parent"
      ?<p className="result-panel result-warn flex items-center gap-2 text-amber-200 text-sm">
-       <Icon n="users" size={17}/>حساب ولي الأمر للمتابعة فقط: بطاقات وحجوزات ابنك تظهر في قسم الحجوزات بالأسفل.</p>
-     :<button className="btn-primary w-full !py-3.5 !text-base"><Icon n="ticket" size={19}/>اصدر بطاقة دخول الورشة الرقمية 3D</button>}
+       <Icon n="users" size={17}/>حساب ولي الأمر للمتابعة فقط: تظهر بطاقات وحجوزات ابنك في قسم الحجوزات بالأسفل.</p>
+     :<button className="btn-primary w-full !py-3.5 !text-base"><Icon n="ticket" size={19}/>أصدر بطاقة دخول الورشة الرقمية 3D</button>}
     <p className="text-xs text-slate-400 flex items-center gap-1.5"><Icon n="shield" size={13}/>تُحفظ بيانات الحجز والبطاقة على جهازك فقط.</p>
    </form>
    <div>{pass?<div className="space-y-4">
@@ -423,7 +442,7 @@ export default function App(){
         <Detail icon="presentation" label="المدرسون القائمون" value={(pass.supervisors||[]).join('، ')||'—'}/>
         <Detail icon="users" label="ولي الأمر" value={<>{pass.guardianName||'—'}{pass.guardianPhone?<span dir="ltr"> • {pass.guardianPhone}</span>:null}</>}/>
         <Detail icon="pin" label="المحافظة والجهاز" value={`${pass.gov} • ${pass.device}`}/>
-        <Detail icon="clock" label="موعد الورشة" value={new Date(pass.slot).toLocaleString('ar-EG')}/>
+        <Detail icon="clock" label="موعد الورشة" value={new Date(pass.slot).toLocaleString(localeFor(lang))}/>
        </div>
        <div className="pass-perforation" aria-hidden/>
        <div className="flex items-end justify-between gap-4 flex-wrap">
@@ -453,8 +472,8 @@ export default function App(){
       <button className="btn-ghost flex-1 !py-3" onClick={()=>print()}><Icon n="printer" size={17}/>طباعة</button></div>
     </div>:<div className="glass panel-card rounded-[2rem] p-8 text-center">
      <IconBadge n="ticket" size={34} className="mx-auto"/>
-     <h3 className="font-black text-xl mt-5">بطاقتك وشهادتك هيظهروا هنا</h3>
-     <p className="text-slate-300 leading-8 mt-2 max-w-md mx-auto">املأ فورم الورشة وستظهر بطاقة الدخول ثلاثية الأبعاد وشهادتك هنا فورًا ببيانات المدرسة والقسم والورشة والمدرسين القائمين وولي الأمر.</p>
+     <h3 className="font-black text-xl mt-5">ستظهر بطاقتك وشهادتك هنا</h3>
+     <p className="text-slate-300 leading-8 mt-2 max-w-md mx-auto">املأ نموذج الورشة وستظهر بطاقة الدخول ثلاثية الأبعاد وشهادتك هنا فورًا ببيانات المدرسة والقسم والورشة والمدرسين القائمين وولي الأمر.</p>
      <ol className="text-right max-w-sm mx-auto mt-6 space-y-2.5 text-sm text-slate-300">
       {['اكتب بيانات الطالب والمدرسة والقسم','اختر الورشة وموعدها والمدرسين القائمين','اضغط إصدار البطاقة وشاركها أو اطبعها'].map((t,i)=>
       <li key={t} className="flex items-center gap-3">
@@ -465,11 +484,11 @@ export default function App(){
  {me&&me.role!=='student'&&<section id="bookings" aria-hidden={view!=='bookings'} className={viewCls('bookings','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="layers" kicker="متابعة الحجوزات"
    title={me.role==='parent'?'بطاقات وحجوزات ابني':'حجوزات الورشة'}
-   sub={bookings.length?`عندك ${bookings.length} حجز مسجل ببطاقات دخول جاهزة.`:'كل حجز جديد هيظهر هنا ببطاقته وبياناته كاملة.'}/>
+   sub={bookings.length?`لديك ${bookings.length} حجز مسجل ببطاقات دخول جاهزة.`:'سيظهر كل حجز جديد هنا ببطاقته وبياناته كاملة.'}/>
   {bookings.length===0?<div className="glass panel-card rounded-[2rem] p-10 text-center">
     <IconBadge n="ticket" size={28} className="mx-auto"/>
     <p className="font-bold text-lg mt-4">لا حجوزات بعد</p>
-    <p className="text-slate-400 text-sm mt-1">أول بطاقة دخول تصدرها هتظهر هنا فورًا.</p></div>:
+    <p className="text-slate-400 text-sm mt-1">ستظهر أول بطاقة دخول تصدرها هنا فورًا.</p></div>:
   <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-4">{bookings.map(b=>
    <article key={b.id} className="glass card3d booking-card rounded-[1.75rem] p-5">
     <div className="flex items-center gap-3">
@@ -482,7 +501,7 @@ export default function App(){
      <p className="meta-row"><Icon n="wrench" size={15} className="text-cyan-300"/><span><small className="meta-label">الورشة</small>{b.pass.workshop||b.pass.spec}</span></p>
      <p className="meta-row"><Icon n="presentation" size={15} className="text-cyan-300"/><span><small className="meta-label">المدرسون القائمون</small>{(b.pass.supervisors||[]).join('، ')||'—'}</span></p>
      <p className="meta-row"><Icon n="users" size={15} className="text-cyan-300"/><span><small className="meta-label">ولي الأمر</small>{b.pass.guardianName||'—'} {b.pass.guardianPhone||''}</span></p>
-     <p className="meta-row"><Icon n="clock" size={15} className="text-cyan-300"/><span><small className="meta-label">الموعد</small>{new Date(b.pass.slot).toLocaleString('ar-EG')}</span></p>
+     <p className="meta-row"><Icon n="clock" size={15} className="text-cyan-300"/><span><small className="meta-label">الموعد</small>{new Date(b.pass.slot).toLocaleString(localeFor(lang))}</span></p>
     </div>
     <div className="pass-perforation" aria-hidden/>
     <p className="flex items-center justify-between"><small className="text-[11px] tracking-widest text-slate-400">كود الدخول</small>
@@ -492,7 +511,7 @@ export default function App(){
 
   {me?.role==='admin'&&<div aria-hidden={view!=='admin'}
    className={viewCls('admin','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
-   <AdminPanel locked={locked} setLocked={setLocked}/></div>}
+   <AdminPanel locked={locked} setLocked={setLocked} lang={lang}/></div>}
  </main>
 
  {/* ===== Mobile bottom nav ===== */}
@@ -519,7 +538,7 @@ export default function App(){
    <p className="text-xs text-slate-400 mt-2">{tour} / {tourSteps.length}</p>
    <div className="flex gap-2 mt-4"><button className="btn-ghost flex-1" onClick={()=>setTour(0)}>إنهاء</button>
    <button className="btn-primary flex-1" onClick={()=>{if(tour>=tourSteps.length)setTour(0);else{go(tourSteps[tour][0]);setTour(tour+1)}}}>
-     {tour>=tourSteps.length?'خلصنا':'التالي'}</button></div></div>}
+     {tour>=tourSteps.length?'انتهينا':'التالي'}</button></div></div>}
  </div>
 }
 function Flip({title,icon,body}){const [f,setF]=useState(false);
@@ -547,7 +566,7 @@ function Field({label,error,children}){
  </label>}
 
 const ROLE_OPTS=[['teacher','معلم'],['student','طالب'],['parent','ولي أمر']];
-function AdminPanel({locked,setLocked}){
+function AdminPanel({locked,setLocked,lang='ar'}){
  const [users,setUsers]=useState([]),[counts,setCounts]=useState({}),[q,setQ]=useState(''),[roleF,setRoleF]=useState('');
  const [form,setForm]=useState({username:'',name:'',password:'',role:'student',school:'',department:'',workshop:'',grade:'',phone:'',email:''});
  const [msg,setMsg]=useState(null),[edit,setEdit]=useState(null);
@@ -562,33 +581,33 @@ function AdminPanel({locked,setLocked}){
  const api=async(url,method,body)=>{try{
    const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
    const d=await r.json().catch(()=>({}));
-   if(!r.ok){setMsg({ok:false,text:d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني'});
+   if(!r.ok){setMsg({ok:false,text:d.error||Object.values(d.errors||{}).join(' • ')||'حدث خطأ، حاول مرة أخرى'});
      if(d.errors)setFormErrors(d.errors);return null}
    setMsg({ok:true,text:'تم بنجاح'});return d}
-  catch{setMsg({ok:false,text:'مش قادر أوصل للسيرفر، اتأكد من النت وحاول تاني'});return null}};
+  catch{setMsg({ok:false,text:'تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى'});return null}};
  const create=async e=>{e.preventDefault();if(creating)return;
    const payload={...form,username:form.username.trim().toLowerCase(),name:form.name.trim()};
    const errs={};
    if(!/^[a-z0-9._@-]{3,40}$/.test(payload.username))
-     errs.username='اسم المستخدم 3-40 حرف إنجليزي صغير أو أرقام أو . _ - بس، من غير مسافات أو عربي';
+     errs.username='اسم المستخدم من 3 إلى 40 حرفًا إنجليزيًا صغيرًا أو أرقامًا أو . _ - فقط، دون مسافات أو حروف عربية';
    if(!payload.name)errs.name='اكتب اسم صاحب الحساب';
    if(form.password.length<8)errs.password='كلمة المرور 8 أحرف على الأقل';
    setFormErrors(errs);
-   if(Object.keys(errs).length){setMsg({ok:false,text:'راجع الحقول اللي عليها علامة حمرا تحت'});return}
+   if(Object.keys(errs).length){setMsg({ok:false,text:'راجع الحقول المعلّمة بالأحمر بالأسفل'});return}
    setCreating(true);
    const d=await api('/api/admin/users','POST',payload);
    setCreating(false);
    if(d){setFormErrors({});
-     setMsg({ok:true,text:`اتعمل حساب ${d.user.name} (@${d.user.username}) كـ${d.user.roleAr} بنجاح`});
+     setMsg({ok:true,text:`تم إنشاء حساب ${d.user.name} (@${d.user.username}) بدور ${d.user.roleAr} بنجاح`});
      setForm(f=>({...f,username:'',name:'',password:'',phone:'',email:''}));
      setQ('');setRoleF('');load()}};
  const toggleLock=async()=>{const d=await api('/api/admin/lock','POST',{locked:!locked});if(d)setLocked(d.locked)};
  const setF=(k,v)=>{setForm(f=>({...f,[k]:v}));setFormErrors(e=>({...e,[k]:undefined}))};
  return <section id="admin" className="scroll-mt-32">
-  <SectionHead icon="shield" kicker="تحكم كامل" title="لوحة الأدمن — حسابات Warshty"
-   sub="انت وحدك من ينشئ اليوزرز ويختار معلم ولا طالب ولا ولي أمر، وتقدر تقفل أي حساب أو الورشة كلها في أي وقت."/>
+  <SectionHead icon="shield" kicker="تحكم كامل" title="لوحة المسؤول — حسابات Warshty"
+   sub="أنت وحدك من ينشئ حسابات المستخدمين ويختار المعلم أو الطالب أو ولي الأمر، ويمكنك قفل أي حساب أو الورشة كلها في أي وقت."/>
   <div className="grid grid-cols-4 max-md:grid-cols-2 gap-3 mb-5">
-   {[['shield',counts.admin||0,'أدمن'],['presentation',counts.teacher||0,'معلمون'],
+   {[['shield',counts.admin||0,'مسؤول'],['presentation',counts.teacher||0,'معلمون'],
      ['gradCap',counts.student||0,'طلاب'],['users',counts.parent||0,'أولياء أمور']].map(([icon,value,label])=>
    <div key={label} className="stat-card glass">
     <div className="flex items-center justify-between gap-2"><IconBadge n={icon} size={20}/>
@@ -599,8 +618,8 @@ function AdminPanel({locked,setLocked}){
    <IconBadge n={locked?'lock':'unlock'} size={24} className={locked?'icon-badge-rose':'icon-badge-green'}/>
    <div className="min-w-0">
     <b className={'block text-lg '+(locked?'text-rose-200':'text-emerald-200')}>
-     {locked?'الورشة مقفولة — الأدمن فقط يدخل':'الورشة مفتوحة للمستخدمين'}</b>
-    <small className="block text-slate-400">{locked?'باقي الحسابات مش هتقدر تدخل لحد ما تفتح الورشة.':'كل الحسابات المفعّلة تقدر تدخل وتشتغل عادي.'}</small>
+     {locked?'الورشة مقفولة — المسؤول فقط يدخل':'الورشة مفتوحة للمستخدمين'}</b>
+    <small className="block text-slate-400">{locked?'لن تتمكن بقية الحسابات من الدخول حتى تفتح الورشة.':'يمكن لجميع الحسابات المفعّلة الدخول والعمل بصورة طبيعية.'}</small>
    </div>
    <span className={'status-pill '+(locked?'status-off':'status-on')}><span className="status-dot" aria-hidden/>{locked?'مقفولة':'مفتوحة'}</span>
    <button className={(locked?'btn-primary':'btn-ghost')+' mr-auto'} onClick={toggleLock}>
@@ -611,8 +630,8 @@ function AdminPanel({locked,setLocked}){
   <div className="glass panel-card rounded-[2rem] p-6 mb-5">
    <div className="flex items-center gap-3 flex-wrap">
     <IconBadge n="phone" size={22}/>
-    <div><b className="block text-lg">أجهزة الأدمن المرتبطة</b>
-    <p className="text-slate-400 text-sm leading-7">دخول الأدمن من أجهزتك المرتبطة بس، حتى لو حد عرف كلمة المرور.</p></div>
+    <div><b className="block text-lg">أجهزة المسؤول المرتبطة</b>
+    <p className="text-slate-400 text-sm leading-7">دخول المسؤول من أجهزتك المرتبطة فقط، حتى لو عرف أحد كلمة المرور.</p></div>
     <span className="chip mr-auto"><Icon n="key" size={14} className="text-amber-300"/>
      أكواد الاسترداد المتبقية: {codesLeft} (كل كود مرة واحدة لإضافة جهاز جديد)</span>
    </div>
@@ -620,21 +639,21 @@ function AdminPanel({locked,setLocked}){
     <div key={d.id} className={'device-row '+(d.current?'device-row-current':'')}>
      <span className="detail-icon"><Icon n={d.current?'checkCircle':'monitor'} size={17}/></span>
      <span className="min-w-0"><b className="block truncate">{d.label}</b>
-      <small className="block text-slate-400">اتربط {new Date(d.createdAt).toLocaleDateString('ar-EG')} • آخر دخول {new Date(d.lastSeenAt).toLocaleString('ar-EG')}</small></span>
+      <small className="block text-slate-400">اتربط {new Date(d.createdAt).toLocaleDateString(localeFor(lang))} • آخر دخول {new Date(d.lastSeenAt).toLocaleString(localeFor(lang))}</small></span>
      {d.current
       ?<span className="chip chip-ok mr-auto"><span className="live-dot" aria-hidden/>جهازك الحالي</span>
       :<button className="btn-ghost !py-1.5 !text-rose-300 mr-auto" onClick={async()=>{
-        if(confirm(`إلغاء ربط ${d.label}؟ مش هيقدر يدخل كأدمن تاني.`)){
+        if(confirm(tr(`إلغاء ربط ${d.label}؟ لن يتمكن من الدخول كمسؤول مرة أخرى.`,`Unlink ${d.label}? It will no longer be able to sign in as admin.`,lang))){
           const r=await api(`/api/admin/devices/${d.id}`,'DELETE');if(r)loadDevices()}}}>
         <Icon n="trash" size={15}/>إلغاء ربط الجهاز</button>}
     </div>)}</div>
    <button className="btn-ghost mt-5" onClick={async()=>{
-     const pw=prompt('كلمة مرور الأدمن لتوليد أكواد استرداد جديدة (القديمة هتتلغي)');
+     const pw=prompt(tr('كلمة مرور المسؤول لتوليد أكواد استرداد جديدة (ستُلغى القديمة)','Admin password to generate new recovery codes (old ones will be revoked)',lang));
      if(!pw)return;const d=await api('/api/admin/devices/recovery-codes','POST',{password:pw});
      if(d){setNewCodes(d.recoveryCodes);loadDevices()}}}>
     <Icon n="key" size={16}/>توليد أكواد استرداد جديدة</button>
    {newCodes&&<div className="result-panel result-ok mt-5">
-     <b className="flex items-center gap-2 text-cyan-100"><Icon n="key" size={17}/>احفظ الأكواد دي دلوقتي، مش هتظهر تاني:</b>
+     <b className="flex items-center gap-2 text-cyan-100"><Icon n="key" size={17}/>احفظ هذه الأكواد الآن، فلن تظهر مرة أخرى:</b>
      <pre dir="ltr" className="text-left font-mono leading-8 mt-3 p-4 rounded-2xl bg-black/40 overflow-x-auto">{newCodes.join('\n')}</pre>
      <button className="btn-primary !py-2 mt-4" onClick={()=>setNewCodes(null)}><Icon n="check" size={15}/>حفظتها</button></div>}
   </div>
@@ -642,7 +661,7 @@ function AdminPanel({locked,setLocked}){
    <div className="flex items-center gap-3 pb-4 mb-5 border-b border-white/10">
     <IconBadge n="userPlus" size={22}/>
     <div><h3 className="font-black text-lg leading-7">إنشاء حساب جديد</h3>
-    <p className="text-slate-400 text-sm">اختار الدور: معلم ولا طالب ولا ولي أمر، واربطه بمدرسته وورشته.</p></div>
+    <p className="text-slate-400 text-sm">اختر الدور: معلمًا أو طالبًا أو ولي أمر، واربطه بمدرسته وورشته.</p></div>
    </div>
    <div className="grid md:grid-cols-3 gap-3">
    <Field label="اسم المستخدم * (إنجليزي)" error={formErrors.username}><input className="input" dir="ltr" autoComplete="off" value={form.username} onChange={e=>setF('username',e.target.value)} placeholder="student.ahmed"/></Field>
@@ -662,12 +681,12 @@ function AdminPanel({locked,setLocked}){
    {msg&&<div className={'result-panel mt-5 '+(msg.ok?'result-ok':'result-err')} role="alert">
     <b className="flex items-center gap-2"><Icon n={msg.ok?'checkCircle':'alert'} size={17}/>{msg.text}</b></div>}
    <button type="submit" disabled={creating} className="btn-primary w-full !py-3.5 mt-5 disabled:opacity-60">
-    <Icon n="userPlus" size={18}/>{creating?'بيتعمل الحساب…':'إنشاء الحساب'}</button></form>
+    <Icon n="userPlus" size={18}/>{creating?'جارٍ إنشاء الحساب…':'إنشاء الحساب'}</button></form>
   <div className="glass panel-card rounded-[2rem] p-4 flex gap-2 flex-wrap items-center mb-4">
    <span className="search-wrap max-md:w-full"><Icon n="search" size={16} className="search-icon"/>
-    <input className="input !w-72 max-md:!w-full" placeholder="ابحث يوزر أو اسم أو مدرسة…" value={q} onChange={e=>setQ(e.target.value)}/></span>
+    <input className="input !w-72 max-md:!w-full" placeholder="ابحث باسم المستخدم أو الاسم أو المدرسة…" value={q} onChange={e=>setQ(e.target.value)}/></span>
    <select className="input !w-44" aria-label="تصفية حسب الدور" value={roleF} onChange={e=>setRoleF(e.target.value)}>
-    <option value="">كل الأدوار</option><option value="admin">أدمن</option>{ROLE_OPTS.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select>
+    <option value="">كل الأدوار</option><option value="admin">مسؤول</option>{ROLE_OPTS.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select>
    <span className="chip mr-auto"><Icon n="users" size={14} className="text-cyan-300"/>{users.length} حساب ظاهر</span>
   </div>
   <div className="space-y-3">{users.map(u=><article key={u.id} className="glass panel-card user-card rounded-[1.75rem] p-4">
@@ -684,11 +703,11 @@ function AdminPanel({locked,setLocked}){
       <Icon n="edit" size={15}/>تعديل</button>
      {u.role!=='admin'&&<button className="btn-ghost !py-1.5" onClick={async()=>{await api(`/api/admin/users/${u.id}`,'PATCH',{active:!u.active});load()}}>
       <Icon n={u.active?'lock':'unlock'} size={15}/>{u.active?'قفل الحساب':'فتح الحساب'}</button>}
-     <button className="btn-ghost !py-1.5" onClick={async()=>{const pw=prompt(`كلمة مرور جديدة لـ ${u.name} (8 أحرف على الأقل)`);
+     <button className="btn-ghost !py-1.5" onClick={async()=>{const pw=prompt(tr(`كلمة مرور جديدة لـ ${u.name} (8 أحرف على الأقل)`,`New password for ${u.name} (at least 8 characters)`,lang));
        if(pw){await api(`/api/admin/users/${u.id}/reset-password`,'POST',{password:pw});load()}}}>
       <Icon n="key" size={15}/>إعادة تعيين كلمة المرور</button>
      {u.role!=='admin'&&<button className="btn-ghost !py-1.5 !text-rose-300" onClick={async()=>{
-       if(confirm(`حذف حساب ${u.name} نهائيًا؟`)){await api(`/api/admin/users/${u.id}`,'DELETE');load()}}}>
+       if(confirm(tr(`حذف حساب ${u.name} نهائيًا؟`,`Permanently delete ${u.name}’s account?`,lang))){await api(`/api/admin/users/${u.id}`,'DELETE');load()}}}>
       <Icon n="trash" size={15}/>حذف</button>}
     </span></div>
    {edit?.id===u.id&&<form className="grid md:grid-cols-3 gap-3 mt-5 pt-5 border-t border-white/10" onSubmit={async e=>{e.preventDefault();

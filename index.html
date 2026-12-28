@@ -19,8 +19,60 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" href="./icon.svg" />
     <title>Warshty ورشتي | الورش الافتراضية 3D</title>
+    <script>
+      // Apply saved language (Arabic Fusha default / English) before paint.
+      try{var l=localStorage.getItem('warshty-lang');
+        if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';
+          document.title='Warshty | 3D Virtual Workshops';}}catch(e){}
+    </script>
   </head>
   <body>
+    <style>
+      /* Pre-bundle loading splash: vibrant animated sky + floating island.
+         Full styling also lives in src/lobby.css (.warshty-loading). */
+      .warshty-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:18px;overflow:hidden;color:#fff;
+        text-align:center;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;
+        background:radial-gradient(700px 420px at 82% 8%,rgba(251,191,36,.55),transparent 60%),
+          radial-gradient(760px 480px at 12% 18%,rgba(34,211,238,.5),transparent 62%),
+          radial-gradient(900px 560px at 50% 118%,rgba(236,72,153,.55),transparent 64%),
+          linear-gradient(180deg,#1e1b8f,#5b21b6 38%,#a21caf 68%,#f97316 115%);
+        background-size:160% 160%,160% 160%,160% 160%,100% 220%;
+        animation:wlSky 9s ease-in-out infinite alternate;transition:opacity .55s,visibility .55s}
+      .warshty-loading.done{opacity:0;visibility:hidden;pointer-events:none}
+      @keyframes wlSky{from{background-position:0 0,100% 0,50% 100%,50% 0}
+        to{background-position:60% 40%,30% 50%,50% 60%,50% 70%}}
+      .warshty-loading .wl-island{width:min(420px,78vw);aspect-ratio:2.1;position:relative;
+        animation:wlFloat 4.5s ease-in-out infinite}
+      .warshty-loading .wl-island::before{content:"";position:absolute;inset:18% 0 0;
+        background:linear-gradient(180deg,#22c55e 0 12%,#365314 13% 22%,#44403c 24%,#1c1917 78%,transparent);
+        clip-path:polygon(2% 22%,16% 8%,84% 8%,98% 22%,76% 52%,58% 92%,50% 100%,42% 88%,24% 52%);
+        filter:drop-shadow(0 24px 34px rgba(0,0,0,.45))}
+      .warshty-loading .wl-island::after{content:"";position:absolute;left:16%;bottom:52%;
+        width:34px;height:86px;background:linear-gradient(180deg,#a5f3fc,#0891b2);
+        clip-path:polygon(50% 0,100% 38%,78% 100%,22% 100%,0 38%);
+        box-shadow:210px 18px 0 -6px rgba(216,180,254,.9);
+        filter:drop-shadow(0 0 16px rgba(34,211,238,.8))}
+      @keyframes wlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+      .warshty-loading h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);font-weight:1000;
+        text-shadow:0 4px 0 rgba(76,29,149,.65),0 14px 34px rgba(0,0,0,.4)}
+      .warshty-loading h1 span{color:#67e8f9}
+      .warshty-loading p{margin:0;font-weight:800;color:#fde68a}
+      .warshty-loading .wl-bar{width:min(460px,84vw);height:20px;border-radius:999px;
+        overflow:hidden;background:rgba(15,10,50,.55);border:2px solid rgba(255,255,255,.65)}
+      .warshty-loading .wl-bar i{display:block;height:100%;width:40%;border-radius:999px;
+        background:repeating-linear-gradient(115deg,#fde047 0 18px,#f59e0b 18px 36px);
+        animation:wlSlide 1.15s ease-in-out infinite alternate}
+      @keyframes wlSlide{from{transform:translateX(-160%)}to{transform:translateX(260%)}}
+      @media (prefers-reduced-motion:reduce){.warshty-loading,.warshty-loading .wl-island,
+        .warshty-loading .wl-bar i{animation:none}}
+    </style>
+    <div id="warshty-loading" class="warshty-loading" role="status" aria-label="جارٍ تحميل مدينة الورش">
+      <div class="wl-island" aria-hidden="true"></div>
+      <h1>Warshty <span>ورشتي</span></h1>
+      <p>جارٍ تجهيز مدينة الورش…</p>
+      <div class="wl-bar" aria-hidden="true"><i></i></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

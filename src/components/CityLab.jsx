@@ -201,6 +201,10 @@ export default function CityLab({performance,reduced,onProgress}){
     clearTimeout(enterTimer.current);enterTimer.current=setTimeout(()=>setEntering(null),950)}
    setActive(id);sfx.click();
    document.querySelector('#workshop-stage')?.scrollIntoView({behavior:reduced?'auto':'smooth'})};
+ /* Lobby workshop cards enter a workshop via this event. */
+ useEffect(()=>{const onEnter=e=>{if(WORKSHOP_BY_ID[e.detail])enter(e.detail)};
+   addEventListener('warshty:enter',onEnter);
+   return()=>removeEventListener('warshty:enter',onEnter)});
  const phasePct=Math.round(seconds/(PHASES[phase][1]*60)*100);
  return <section id="lab" className="city-stage-wrap relative w-full"
    aria-label="مدينة المهن التطبيقية — عشر ورش تفاعلية ثلاثية الأبعاد">
@@ -221,7 +225,7 @@ export default function CityLab({performance,reduced,onProgress}){
      <div className="min-w-0">
       <h2 className="text-xl font-black leading-7 sm:text-2xl">مدينة المهن التطبيقية</h2>
       <p className="hidden text-xs font-bold text-slate-300 sm:block">
-       اختر بوابة من بوابات الورش العشر وادخل اشتغل بإيدك داخل المدينة ثلاثية الأبعاد</p>
+       اختر بوابة من بوابات الورش العشر وادخل واعمل بيدك داخل المدينة ثلاثية الأبعاد</p>
      </div>
     </div>
     <div className="hud-chips flex flex-wrap items-center gap-2">
@@ -280,7 +284,7 @@ export default function CityLab({performance,reduced,onProgress}){
       <span className="task-state" aria-hidden>
        {done?<Icon n="check" size={15}/>:current?<Icon n="play" size={13}/>:<span className="task-num">{i+1}</span>}</span>
       <span className={'min-w-0 '+(done?'line-through text-slate-400':'')}>
-       <b className="block text-[11px] tracking-wide text-slate-400">خطوة {i+1}{current?' • دورك دلوقتي':''}</b>{t}</span>
+       <b className="block text-[11px] tracking-wide text-slate-400">خطوة {i+1}{current?' • دورك الآن':''}</b>{t}</span>
       {done&&<span className="chip chip-ok mr-auto">+25</span>}
      </li>})}</ol>
     <div className={'badge-panel quest-badge mt-3.5 flex items-center gap-3 '+(mine.badge?'badge-earned':'')}
@@ -299,7 +303,7 @@ export default function CityLab({performance,reduced,onProgress}){
       <span className="detail-icon"><Icon n="timer" size={16}/></span>
       <b>مؤقت الورشة</b>
       <span className={'status-pill mr-auto '+(running?'status-on status-pill-on':'status-off status-pill-off')}>
-       <span className={'status-dot '+(running?'status-dot-on':'')} aria-hidden/>{running?'شغال':'واقف'}</span></div>
+       <span className={'status-dot '+(running?'status-dot-on':'')} aria-hidden/>{running?'يعمل':'متوقف'}</span></div>
      <p className="timer-display" dir="ltr" style={{fontSize:'2.1rem'}}>
       {String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</p>
      <div className="progress-track" aria-hidden><i style={{width:phasePct+'%'}}/></div>
@@ -422,7 +426,7 @@ function Software({complete,fail,setSim,steps}){
   <div className="flex gap-2 flex-wrap mt-4">
    {['motor.on()','light.green()','speed(80)'].map(c=>
    <code key={c} dir="ltr" className="code-chip">{c}</code>)}
-   <span className="text-slate-400 text-sm self-center">جرّب الأوامر دي بنفسك</span></div>
+   <span className="text-slate-400 text-sm self-center">جرّب هذه الأوامر بنفسك</span></div>
   <div className="code-window mt-3">
    <div className="code-window-bar" aria-hidden>
     <span className="window-dot bg-rose-400"/><span className="window-dot bg-amber-300"/>
@@ -447,7 +451,7 @@ function AI({complete,fail,setSim}){
   if(Object.keys(next).length>=4)complete(0);if(Object.keys(next).length>=6)complete(1)};
  const run=()=>{if(count<6)return fail('صنّف 6 عينات على الأقل لتدريب النموذج');
   setRan(true);sfx.motor();complete(2,{active:true});
-  if(acc>=75)complete(3,{active:true});else fail(`دقة النموذج ${acc}% — راجع تصنيف العينات وحاول تاني`)};
+  if(acc>=75)complete(3,{active:true});else fail(`دقة النموذج ${acc}% — راجع تصنيف العينات وحاول مرة أخرى`)};
  const bin=(key,title,icon,cls)=><div onDragOver={e=>e.preventDefault()}
    onDrop={e=>place(e.dataTransfer.getData('text/plain'),key)}
    onClick={()=>selected&&place(selected,key)}
@@ -537,7 +541,7 @@ function Automotive({complete,fail,setSim}){
        {done?<Icon n="check" size={14}/>:<span className="task-num">{i+1}</span>}</span></span>
      <b className="block mt-3">{title}</b>
      <small className="block text-slate-300 leading-6 mt-1">
-      {done?result:current?'اضغط للتنفيذ دلوقتي':'اضغط للتنفيذ بالترتيب'}</small>
+      {done?result:current?'اضغط للتنفيذ الآن':'اضغط للتنفيذ بالترتيب'}</small>
     </button>})}</div>
   <p className={'status-line mt-4 '+(stage>=4?'text-emerald-200':stage>=1?'text-amber-200':'text-slate-300')}>
    <Icon n={stage>=4?'checkCircle':stage>=1?'alert':'search'} size={17}/>
@@ -550,11 +554,11 @@ function Robotics({complete,fail,setSim}){
   const right=WIRING.filter(([a,,b])=>next[a]===b).length;
   if(right>=1)complete(0);if(right>=2)complete(1);if(right>=4)complete(2)};
  const run=()=>{if(wiringOk(links)){sfx.motor();complete(3,{active:true})}
-  else fail('في توصيلة غلط — راجع ألوان الأسلاك وأسماء الأطراف')};
+  else fail('توجد توصيلة خاطئة — راجع ألوان الأسلاك وأسماء الأطراف')};
  const right=WIRING.filter(([a,,b])=>links[a]===b).length;
  return <div>
   <CtrlHead icon="plug" title="وصّل الدائرة وشغّل الذراع الروبوتية"
-   hint="اضغط طرفًا من اليمين ثم هدفه الصحيح في العمود المقابل."/>
+   hint="اضغط طرفًا من أحد العمودين ثم هدفه الصحيح في العمود المقابل."/>
   <div className="grid grid-cols-2 gap-6 max-md:gap-3 mt-5 max-w-xl">
    <div className="space-y-2.5">
     <p className="text-xs tracking-wide text-slate-400 font-bold">أطراف المصدر</p>
@@ -564,7 +568,7 @@ function Robotics({complete,fail,setSim}){
      <span className="wire-dot" aria-hidden/>
      <span className="min-w-0">{label}
       {links[id]&&<small className="block text-emerald-300">
-       موصّل بـ {WIRING.find(w=>w[2]===links[id])?.[3]}</small>}</span>
+       موصّل بـ{WIRING.find(w=>w[2]===links[id])?.[3]}</small>}</span>
     </button>)}</div>
    <div className="space-y-2.5">
     <p className="text-xs tracking-wide text-slate-400 font-bold">أهداف التوصيل</p>
@@ -591,7 +595,7 @@ function Jewelry({complete,fail,setSim}){
   if(v>=5)complete(2,{gems:5})};
  return <div>
   <CtrlHead icon="gem" title="صياغة الخاتم وتركيب الأحجار"
-   hint="شكّل المعدن بالمطرقة لحد ما يستدير، ثم ركّب خمسة أحجار."/>
+   hint="شكّل المعدن بالمطرقة حتى يستدير، ثم ركّب خمسة أحجار."/>
   <div className="flex gap-3 items-center flex-wrap mt-4">
    <Btn primary icon="hammer" onClick={hammer}>اطرق المعدن</Btn>
    <span className="chip">استدارة الخاتم: <b className={shape>=84?'text-emerald-300':'text-amber-200'}>{shape}%</b></span>
@@ -623,7 +627,7 @@ function Energy({complete,fail,setSim}){
   if(s.safe)complete(3,{value:a,active:true})};
  return <div>
   <CtrlHead icon="gauge" title="لوحة تحكم محطة الطاقة"
-   hint="وازِن زاوية الألواح الشمسية وحمل الشبكة والتبريد لحد ما المحطة تبقى آمنة."/>
+   hint="وازِن زاوية الألواح الشمسية وحمل الشبكة والتبريد حتى تصبح المحطة آمنة."/>
   <div className="grid md:grid-cols-3 gap-3 mt-5">
    <Slider label="زاوية الألواح الشمسية (المثالية 35°)" value={angle} min={0} max={70} unit="°" onChange={v=>upd(v,load,cooling)}/>
    <Slider label="حمل الشبكة" value={load} min={20} max={100} unit="%" onChange={v=>upd(angle,v,cooling)}/>
@@ -649,7 +653,7 @@ function Culinary({complete,fail,setSim}){
   if(inRange(ti,10,18))complete(2,{active:true})};
  return <div>
   <CtrlHead icon="utensils" title="جهّز بيتزا المطعم"
-   hint="اختار المكونات الصحيحة الأربعة بس، واضبط حرارة الفرن ووقت الطهي."/>
+   hint="اختر المكونات الصحيحة الأربعة فقط، واضبط حرارة الفرن ووقت الطهي."/>
   <p className="text-xs tracking-wide text-slate-400 font-bold mt-5 mb-2">المكونات</p>
   <div className="flex gap-2 flex-wrap">{all.map(x=>{
    const on=picked.includes(x);
@@ -684,7 +688,7 @@ function Logistics({complete,fail,setSim}){
  const drop=()=>{if(!carrying)return fail('ارفع حاوية أولًا');
   const c=CONTAINERS.find(x=>x.id===carrying);
   if(Math.abs(pos.x-c.x)>1.3||Math.abs(pos.z-c.z)>1.1)
-   return fail(`قرّب الرافعة من ${c.zone} (يمين الخريطة) ثم أنزل الحاوية`);
+   return fail(`قرِّب الرافعة من ${c.zone} (يمين الخريطة) ثم أنزل الحاوية`);
   const next=[...doneIds,carrying];setDoneIds(next);setCarrying(null);sfx.success();
   setSim(s=>({...s,carrying:false,x:pos.x,z:pos.z}));
   if(next.length>=2)complete(2);if(next.length>=3)complete(3)};
@@ -707,7 +711,7 @@ function Logistics({complete,fail,setSim}){
       <span className="container-swatch" style={{background:c.css}} aria-hidden>
        <Icon n={done?'check':held?'lift':'package'} size={16}/></span>
       <span className="min-w-0"><b className="block">{c.label}</b>
-       <small className="block text-slate-400">{done?'اتسلمت في '+c.zone:held?'على الرافعة دلوقتي — ودّيها '+c.zone:'مكانها: '+c.zone}</small></span>
+       <small className="block text-slate-400">{done?'تم تسليمها في '+c.zone:held?'على الرافعة الآن — انقلها إلى '+c.zone:'مكانها: '+c.zone}</small></span>
       {!done&&!held&&<Btn className="mr-auto !py-1.5" icon="arrowUp" onClick={()=>pickup(c.id)}>ارفعها</Btn>}
       {done&&<span className="chip chip-ok mr-auto"><Icon n="checkCircle" size={13}/>تم</span>}
      </div>})}
@@ -732,7 +736,7 @@ function Agri({complete,fail,setSim}){
   ['sun','إضاءة النمو',light,inRange(light,60,90)]];
  return <div>
   <CtrlHead icon="leaf" title="حساسات الصوبة الذكية"
-   hint="اضبط الرطوبة والري والإضاءة داخل نطاقاتها المثالية عشان المحصول ينمو."/>
+   hint="اضبط الرطوبة والري والإضاءة داخل نطاقاتها المثالية لكي ينمو المحصول."/>
   <div className="grid md:grid-cols-3 gap-3 mt-5">
    <Slider label="رطوبة التربة (55-75%)" value={humidity} min={0} max={100} unit="%" onChange={v=>upd(v,irrigation,light)}/>
    <Slider label="الري الآلي (40-70%)" value={irrigation} min={0} max={100} unit="%" onChange={v=>upd(humidity,v,light)}/>
@@ -740,7 +744,7 @@ function Agri({complete,fail,setSim}){
   <div className="flex gap-2 flex-wrap mt-4">
    {sensors.map(([icon,label,value,ok])=>
    <span key={label} className={'chip '+(ok?'chip-ok':'')}>
-    <Icon n={icon} size={13}/>{label}: {value}% {ok?'• مثالي':'• برّه النطاق'}</span>)}
+    <Icon n={icon} size={13}/>{label}: {value}% {ok?'• مثالي':'• خارج النطاق'}</span>)}
   </div>
   <div className="glass stat-tile !text-right mt-4">
    <div className="flex justify-between items-center text-sm">

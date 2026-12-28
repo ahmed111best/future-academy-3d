@@ -1577,3 +1577,30 @@ tbody tr:last-child .td{border-bottom:0}
  .hud-bar{gap:8px;padding-inline:10px}
  .quest-panel{padding:14px}
 }
+
+/* ============================================================
+   Language direction — Arabic (Fusha, RTL) default, English LTR
+   ============================================================ */
+html[dir="ltr"] body{direction:ltr}
+html[dir="rtl"] body{direction:rtl}
+/* side dock: right in RTL, left in LTR */
+html[dir="ltr"] .dock-side{right:auto;left:12px}
+html[dir="ltr"] .hud-top{right:12px;left:116px}
+@media (max-width:1023px){html[dir="ltr"] .hud-top{left:12px}}
+@media (min-width:1024px){html[dir="ltr"] .game-stage{padding-right:20px;padding-left:116px}}
+html[dir="ltr"] .engines-menu{right:auto;left:116px}
+@media (max-width:1023px){html[dir="ltr"] .engines-menu{left:16px}}
+/* physical margin/alignment utilities used for RTL end-alignment */
+html[dir="ltr"] .mr-auto{margin-right:0;margin-left:auto}
+html[dir="ltr"] .ml-auto{margin-left:0;margin-right:auto}
+html[dir="ltr"] .text-right{text-align:left}
+html[dir="ltr"] .text-left{text-align:right}
+html[dir="ltr"] .dock-indicator{right:auto;left:-8px}
+html[dir="ltr"] .dock-tooltip{right:auto;left:100%;margin-right:0;margin-left:12px}
+html[dir="ltr"] select.input{
+  background-position:right 1.15rem center,right .82rem center;
+  padding-inline-end:2.2rem;padding-inline-start:1.05rem}
+html[dir="ltr"] .search-icon{inset-inline-start:14px}
+html[dir="ltr"] .engine-menu button:hover,
+html[dir="ltr"] .engine-menu a:hover{transform:translateX(3px)}
+.dock-lang,.hud-lang{font-weight:900}

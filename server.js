@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
 export const ROLES = ['admin', 'teacher', 'student', 'parent'];
-const ROLE_AR = {admin: 'أدمن', teacher: 'معلم', student: 'طالب', parent: 'ولي أمر'};
+const ROLE_AR = {admin: 'مسؤول', teacher: 'معلم', student: 'طالب', parent: 'ولي أمر'};
 const SESSION_DAYS = 7;
 const DEVICE_DAYS = 400; // long-lived admin-device cookie (browser cap)
 const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
@@ -71,8 +71,8 @@ function validateNewUser(db, body, {isAdminSetup = false} = {}) {
   if (String(body.password || '').length < 8) errors.password = 'كلمة المرور 8 أحرف على الأقل';
   const role = isAdminSetup ? 'admin' : body.role;
   if (!ROLES.includes(role)) errors.role = 'اختر الدور: معلم أو طالب أو ولي أمر';
-  if (role === 'admin' && !isAdminSetup) errors.role = 'حساب الأدمن واحد فقط ولا يُنشأ من هنا';
-  if (isAdminSetup && !validEmail(body.email)) errors.email = 'اكتب بريدًا إلكترونيًا صحيحًا للأدمن';
+  if (role === 'admin' && !isAdminSetup) errors.role = 'حساب المسؤول واحد فقط ولا يُنشأ من هنا';
+  if (isAdminSetup && !validEmail(body.email)) errors.email = 'اكتب بريدًا إلكترونيًا صحيحًا للمسؤول';
   return {errors, username, role};
 }
 
@@ -193,7 +193,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     }
     if (p === '/api/auth/setup' && req.method === 'POST') {
       if (adminExists() || db.setupDone)
-        return sendJson(res, 403, {error: 'تم إعداد الأدمن بالفعل، والإعداد مقفل نهائيًا'});
+        return sendJson(res, 403, {error: 'تم إعداد المسؤول بالفعل، والإعداد مقفل نهائيًا'});
       const body = await readBody(req);
       const {errors, username} = validateNewUser(db, body, {isAdminSetup: true});
       if (Object.keys(errors).length) return sendJson(res, 400, {errors});
@@ -214,7 +214,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       const key = `${req.socket.remoteAddress}|${username}`;
       const f = fails.get(key);
       if (f && f.until > Date.now())
-        return sendJson(res, 429, {error: 'محاولات كثيرة خاطئة، انتظر 15 دقيقة وحاول تاني'});
+        return sendJson(res, 429, {error: 'محاولات كثيرة خاطئة، انتظر 15 دقيقة وحاول مرة أخرى'});
       const u = db.users.find(x => x.username === username);
       const ok = u && verifyPassword(body.password || '', u.passwordHash);
       if (!ok) {
@@ -225,9 +225,9 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         return sendJson(res, 401, {error: 'اسم المستخدم أو كلمة المرور غير صحيحة'});
       }
       if (u.active === false)
-        return sendJson(res, 403, {error: 'الحساب مقفل من الأدمن، تواصل مع إدارة الورشة'});
+        return sendJson(res, 403, {error: 'الحساب مقفل من المسؤول، تواصل مع إدارة الورشة'});
       if (db.locked && u.role !== 'admin')
-        return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من الأدمن', locked: true});
+        return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من المسؤول', locked: true});
       let device = null, recoveryCodes = null;
       if (u.role === 'admin') {
         device = boundDevice(req);
@@ -243,7 +243,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
             if (cur.count >= MAX_FAILS) { cur.until = Date.now() + LOCK_MS; cur.count = 0; }
             fails.set(key, cur); save();
             return sendJson(res, 403, {deviceRequired: true,
-              error: 'دخول الأدمن مسموح من جهاز أحمد المرتبط فقط. الجهاز ده مش مرتبط — اكتب كود استرداد لمرة واحدة عشان تضيفه، أو ادخل من جهازك الأصلي.'});
+              error: 'دخول المسؤول مسموح من جهاز أحمد المرتبط فقط. هذا الجهاز غير مرتبط — اكتب كود استرداد لمرة واحدة لإضافته، أو ادخل من جهازك الأصلي.'});
           }
           device = bindDevice(req, res); // recovery code consumed: add this device
         }
@@ -261,7 +261,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     const me = sessionUser(req);
     if (!me) return sendJson(res, 401, {error: 'سجل الدخول أولًا'});
     if (db.locked && me.role !== 'admin')
-      return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من الأدمن', locked: true});
+      return sendJson(res, 403, {error: 'الورشة مقفولة مؤقتًا من المسؤول', locked: true});
     if (p === '/api/me' && req.method === 'GET')
       return sendJson(res, 200, {user: publicUser(me), locked: !!db.locked});
 
@@ -307,7 +307,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
 
     // --- admin ---
     if (p.startsWith('/api/admin/')) {
-      if (me.role !== 'admin') return sendJson(res, 403, {error: 'للأدمن فقط'});
+      if (me.role !== 'admin') return sendJson(res, 403, {error: 'للمسؤول فقط'});
       if (p === '/api/admin/users' && req.method === 'GET') {
         const q = String(url.searchParams.get('q') || '').toLowerCase();
         const role = url.searchParams.get('role') || '';
@@ -340,7 +340,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       if (p === '/api/admin/devices/recovery-codes' && req.method === 'POST') {
         const body = await readBody(req);
         if (!verifyPassword(body.password || '', me.passwordHash))
-          return sendJson(res, 401, {error: 'كلمة مرور الأدمن غير صحيحة'});
+          return sendJson(res, 401, {error: 'كلمة مرور المسؤول غير صحيحة'});
         const recoveryCodes = makeRecoveryCodes(); save();
         return sendJson(res, 200, {recoveryCodes});
       }
@@ -350,7 +350,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         if (!target) return sendJson(res, 404, {error: 'الجهاز غير موجود'});
         const cur = boundDevice(req);
         if (cur && target.id === cur.id)
-          return sendJson(res, 400, {error: 'ده جهازك الحالي، ما ينفعش تلغيه وانت داخل منه. ضيف جهاز تاني بكود استرداد الأول وبعدين الغي ده منه.'});
+          return sendJson(res, 400, {error: 'هذا جهازك الحالي، ولا يمكنك إلغاء ارتباطه وأنت داخل منه. أضف جهازًا آخر بكود استرداد أولًا ثم ألغِ هذا الجهاز منه.'});
         db.adminDevices = db.adminDevices.filter(d => d.id !== target.id);
         for (const [k, s2] of Object.entries(db.sessions))
           if (s2.deviceHash === target.tokenHash) delete db.sessions[k];
@@ -377,7 +377,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         if (req.method === 'PATCH') {
           const body = await readBody(req);
           if (target.role === 'admin' && (body.active === false || (body.role && body.role !== 'admin')))
-            return sendJson(res, 400, {error: 'لا يمكن قفل حساب الأدمن أو تغيير دوره'});
+            return sendJson(res, 400, {error: 'لا يمكن قفل حساب المسؤول أو تغيير دوره'});
           for (const k of ['name', 'school', 'department', 'workshop', 'grade', 'phone', 'email'])
             if (body[k] !== undefined) target[k] = String(body[k]).trim();
           if (body.role !== undefined) {
@@ -394,7 +394,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         }
         if (req.method === 'DELETE') {
           if (target.role === 'admin')
-            return sendJson(res, 400, {error: 'لا يمكن حذف حساب الأدمن'});
+            return sendJson(res, 400, {error: 'لا يمكن حذف حساب المسؤول'});
           db.users = db.users.filter(u => u.id !== target.id);
           killUserSessions(target.id); save();
           return sendJson(res, 200, {ok: true});
@@ -472,7 +472,7 @@ function loginPage({setup, locked}) {
 <meta name="theme-color" content="#0B1120">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Warshty ورشتي — منصة الورش الافتراضية 3D لمدارس التكنولوجيا التطبيقية">
-<title>Warshty | ورشتي — ${setup ? 'إعداد الأدمن' : 'تسجيل الدخول'}</title>
+<title>Warshty | ورشتي — ${setup ? 'إعداد المسؤول' : 'تسجيل الدخول'}</title>
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -548,6 +548,7 @@ button:disabled{opacity:.65;cursor:wait;animation:none}
 .err{display:none;margin-top:16px;padding:12px 15px;border-radius:14px;font-weight:700;
 background:rgba(244,63,94,.15);border:1px solid rgba(251,113,133,.55);color:#FFE4E6;
 line-height:1.85;animation:errIn .25s ease both}
+.langBtn{width:auto;margin:0;margin-inline-start:auto;padding:8px 14px;border-radius:999px;font-size:14px;animation:none;background:rgba(255,255,255,.08);color:#E0F2FE;border:1px solid rgba(148,220,255,.45);box-shadow:none}
 .note{font-size:13px;color:#8FA9C4;line-height:1.9;margin:18px 0 0;text-align:center;font-weight:600}
 #codes{display:none;margin-top:18px;padding:18px;border-radius:18px;line-height:2;
 background:linear-gradient(160deg,rgba(0,240,255,.11),rgba(0,110,255,.06));
@@ -580,43 +581,44 @@ border:1px solid rgba(148,220,255,.45);box-shadow:none;font-size:15.5px;padding:
 <div class="gearWrap" aria-hidden="true"><svg class="gear" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gearGrad" x1="0" y1="0" x2="100" y2="100"><stop stop-color="#00F0FF"/><stop offset="1" stop-color="#0090FF"/></linearGradient></defs><g fill="url(#gearGrad)"><rect x="44" y="4" width="12" height="20" rx="4"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(45 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(90 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(135 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(180 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(225 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(270 50 50)"/><rect x="44" y="4" width="12" height="20" rx="4" transform="rotate(315 50 50)"/><circle cx="50" cy="50" r="27"/></g><circle cx="50" cy="50" r="12" fill="#0B1B31"/><circle cx="50" cy="50" r="12" fill="none" stroke="#00F0FF" stroke-width="2.5"/></svg></div>
 <div><div class="logo">Warshty <span>ورشتي</span></div>
 <p class="tagline">منصة الورش الافتراضية 3D</p></div>
+<button type="button" class="langBtn" id="langBtn" aria-label="Switch language to English">EN</button>
 </div>
-<span class="pill"><i></i>${locked ? 'الورشة مقفولة مؤقتًا' : setup ? 'إعداد أول مرة — حساب الأدمن' : 'دخول آمن للمستخدمين المسجلين'}</span>
-<p class="sub">${locked ? '🔒 الورشة مقفولة مؤقتًا من الأدمن. حاول لاحقًا.' :
-  setup ? 'أول تشغيل: أنشئ حساب الأدمن الوحيد بإيميلك وكلمة مرور قوية. الجهاز اللي انت عليه دلوقتي هيبقى جهاز الأدمن المرتبط، ودخول الأدمن بعد كده من جهازك ده بس. بعدها يُقفل الإعداد نهائيًا، وانت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
-  'الورشة مقفولة للمستخدمين المسجلين فقط. سجل دخولك باسم المستخدم وكلمة المرور اللي الأدمن عملهملك.'}</p>
+<span class="pill"><i></i>${locked ? 'الورشة مقفولة مؤقتًا' : setup ? 'إعداد أول مرة — حساب المسؤول' : 'دخول آمن للمستخدمين المسجلين'}</span>
+<p class="sub">${locked ? '🔒 الورشة مقفولة مؤقتًا من المسؤول. حاول لاحقًا.' :
+  setup ? 'أول تشغيل: أنشئ حساب المسؤول الوحيد ببريدك الإلكتروني وكلمة مرور قوية. سيصبح الجهاز الذي تستخدمه الآن جهاز المسؤول المرتبط، وسيكون دخول المسؤول بعد ذلك من هذا الجهاز فقط. بعدها يُقفل الإعداد نهائيًا، وأنت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
+  'الورشة مقفولة للمستخدمين المسجلين فقط. سجّل دخولك باسم المستخدم وكلمة المرور اللذين أنشأهما لك المسؤول.'}</p>
 <ul class="features">
 <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ورش افتراضية ثلاثية الأبعاد تفاعلية</li>
 <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>حسابات آمنة للمعلمين والطلاب وأولياء الأمور</li>
 <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(0,240,255,.16)"/><path d="M8 12.5l2.6 2.6L16 9.5" stroke="#00F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>متابعة وتقييم داخل الورشة من أي جهاز</li>
 </ul>
 <form id="f" method="post" action="${setup ? '/api/auth/setup' : '/api/auth/login'}" onsubmit="return false">
-${setup ? `<label>اسم الأدمن</label><input name="name" required autocomplete="name" placeholder="اسمك">
-<label>إيميل الأدمن</label><input name="email" type="email" required autocomplete="email" dir="ltr" placeholder="you@example.com">`
+${setup ? `<label>اسم المسؤول</label><input name="name" required autocomplete="name" placeholder="اسمك">
+<label>البريد الإلكتروني للمسؤول</label><input name="email" type="email" required autocomplete="email" dir="ltr" placeholder="you@example.com">`
 : `<label>اسم المستخدم</label><input name="username" required autocomplete="username" dir="ltr" placeholder="username">`}
 <label>كلمة المرور</label><input name="password" type="password" required minlength="8"
  autocomplete="${setup ? 'new-password' : 'current-password'}" placeholder="8 أحرف على الأقل">
-${setup ? '' : `<div id="rec" style="display:none"><label>كود الاسترداد (لإضافة الجهاز ده كجهاز أدمن)</label>
+${setup ? '' : `<div id="rec" style="display:none"><label>كود الاسترداد (لإضافة هذا الجهاز كجهاز مسؤول)</label>
 <input name="recoveryCode" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></div>`}
 <div class="err" id="e" role="alert"></div>
-<button id="btn">${setup ? 'إنشاء حساب الأدمن وربط جهازي' : 'دخول ورشتي'}</button>
+<button id="btn">${setup ? 'إنشاء حساب المسؤول وربط جهازي' : 'دخول ورشتي'}</button>
 </form>
 <div id="codes">
-<b>🔑 أكواد الاسترداد — احفظها في مكان آمن دلوقتي، مش هتظهر تاني.</b>
-<p>كل كود يستخدم مرة واحدة لإضافة جهاز أدمن جديد لو غيّرت جهازك أو مسحت الكوكيز.</p>
+<b>🔑 أكواد الاسترداد — احفظها في مكان آمن الآن، فلن تظهر مرة أخرى.</b>
+<p>يُستخدم كل كود مرة واحدة لإضافة جهاز مسؤول جديد إذا غيّرت جهازك أو حذفت ملفات تعريف الارتباط.</p>
 <pre id="codesList" dir="ltr"></pre>
 <button type="button" id="copyCodes">نسخ الأكواد</button>
-<button type="button" id="enterBtn">حفظتها، ادخل ورشتي</button></div>
-<p class="note">نسيت كلمة المرور؟ الأدمن وحده يقدر يعيد تعيينها من لوحة التحكم.</p>
+<button type="button" id="enterBtn">حفظتها، ادخل إلى ورشتي</button></div>
+<p class="note">نسيت كلمة المرور؟ المسؤول وحده يستطيع إعادة تعيينها من لوحة التحكم.</p>
 </main><script>
 if(location.search){history.replaceState(null,'',location.pathname)}
 const f=document.getElementById('f'),e=document.getElementById('e'),btn=document.getElementById('btn');
-f.addEventListener('submit',async ev=>{ev.preventDefault();e.style.display='none';btn.disabled=true;const oldBtn=btn.textContent;btn.textContent='⏳ جاري التنفيذ...';
+f.addEventListener('submit',async ev=>{ev.preventDefault();e.style.display='none';btn.disabled=true;const oldBtn=btn.textContent;btn.textContent='⏳ جارٍ التنفيذ...';
 const body=Object.fromEntries(new FormData(f));
 try{const r=await fetch('${setup ? '/api/auth/setup' : '/api/auth/login'}',
 {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const d=await r.json().catch(()=>({}));
-if(!r.ok){btn.disabled=false;btn.textContent=oldBtn;e.textContent=d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني';
+if(!r.ok){btn.disabled=false;btn.textContent=oldBtn;e.textContent=d.error||Object.values(d.errors||{}).join(' • ')||'حدث خطأ، حاول مرة أخرى';
 e.style.display='block';
 if(d.deviceRequired){const rec=document.getElementById('rec');if(rec){rec.style.display='block';
 rec.querySelector('input').focus()}}
@@ -624,14 +626,79 @@ return}
 if(d.recoveryCodes&&d.recoveryCodes.length){
 document.getElementById('codesList').textContent=d.recoveryCodes.join(String.fromCharCode(10));
 document.getElementById('codes').style.display='block';
-f.style.display='none';e.style.display='block';e.style.background='rgba(34,197,94,.16)';e.style.borderColor='rgba(34,197,94,.5)';e.style.color='#bbf7d0';document.querySelector('#codes b').textContent='✅ تم إنشاء حساب الأدمن وربط جهازك بنجاح — أكواد الاسترداد، احفظها دلوقتي، مش هتظهر تاني.';return}
-location.href='/';}catch{btn.disabled=false;btn.textContent=oldBtn;e.textContent='تعذر الاتصال بالسيرفر، حاول تاني';e.style.display='block'}});
+f.style.display='none';e.style.display='block';e.style.background='rgba(34,197,94,.16)';e.style.borderColor='rgba(34,197,94,.5)';e.style.color='#bbf7d0';document.querySelector('#codes b').textContent='✅ تم إنشاء حساب المسؤول وربط جهازك بنجاح — أكواد الاسترداد، احفظها الآن، فلن تظهر مرة أخرى.';return}
+location.href='/';}catch{btn.disabled=false;btn.textContent=oldBtn;e.textContent='تعذر الاتصال بالسيرفر، حاول مرة أخرى';e.style.display='block'}});
 const enterBtn=document.getElementById('enterBtn');
 if(enterBtn)enterBtn.onclick=()=>{location.href='/'};
 const copyCodes=document.getElementById('copyCodes');
 if(copyCodes)copyCodes.onclick=async()=>{try{await navigator.clipboard.writeText(
-document.getElementById('codesList').textContent);copyCodes.textContent='✅ اتنسخت'}catch{}};
-</script></body></html>`;
+document.getElementById('codesList').textContent);copyCodes.textContent='✅ تم النسخ'}catch{}};
+</script>
+<script>
+// Language toggle: Arabic (Fusha, RTL) default, English (LTR). Same
+// localStorage key as the main app so the choice carries over after login.
+(function(){
+var EN={'ورشتي':'Warshty','منصة الورش الافتراضية 3D':'3D Virtual Workshops Platform',
+'الورشة مقفولة مؤقتًا':'Workshop temporarily locked',
+'إعداد أول مرة — حساب المسؤول':'First-time setup — admin account',
+'دخول آمن للمستخدمين المسجلين':'Secure sign-in for registered users',
+'🔒 الورشة مقفولة مؤقتًا من المسؤول. حاول لاحقًا.':'🔒 The workshop is temporarily locked by the admin. Please try later.',
+'أول تشغيل: أنشئ حساب المسؤول الوحيد ببريدك الإلكتروني وكلمة مرور قوية. سيصبح الجهاز الذي تستخدمه الآن جهاز المسؤول المرتبط، وسيكون دخول المسؤول بعد ذلك من هذا الجهاز فقط. بعدها يُقفل الإعداد نهائيًا، وأنت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.':'First run: create the sole admin account with your email and a strong password. This device becomes the linked admin device, and admin sign-in will only work from it afterwards. Setup then locks permanently, and only you create teacher, student and parent accounts.',
+'الورشة مقفولة للمستخدمين المسجلين فقط. سجّل دخولك باسم المستخدم وكلمة المرور اللذين أنشأهما لك المسؤول.':'The workshop is locked to registered users only. Sign in with the username and password the admin created for you.',
+'ورش افتراضية ثلاثية الأبعاد تفاعلية':'Interactive 3D virtual workshops',
+'حسابات آمنة للمعلمين والطلاب وأولياء الأمور':'Secure accounts for teachers, students and parents',
+'متابعة وتقييم داخل الورشة من أي جهاز':'Follow-up and assessment inside the workshop from any device',
+'اسم المسؤول':'Admin name','اسمك':'Your name','البريد الإلكتروني للمسؤول':'Admin email',
+'اسم المستخدم':'Username','كلمة المرور':'Password','8 أحرف على الأقل':'At least 8 characters',
+'كود الاسترداد (لإضافة هذا الجهاز كجهاز مسؤول)':'Recovery code (to add this device as an admin device)',
+'إنشاء حساب المسؤول وربط جهازي':'Create admin account & link my device','دخول ورشتي':'Enter Warshty',
+'🔑 أكواد الاسترداد — احفظها في مكان آمن الآن، فلن تظهر مرة أخرى.':'🔑 Recovery codes — save them somewhere safe now; they will not be shown again.',
+'يُستخدم كل كود مرة واحدة لإضافة جهاز مسؤول جديد إذا غيّرت جهازك أو حذفت ملفات تعريف الارتباط.':'Each code is used once to add a new admin device if you change device or clear cookies.',
+'نسخ الأكواد':'Copy codes','حفظتها، ادخل إلى ورشتي':'Saved — enter Warshty',
+'نسيت كلمة المرور؟ المسؤول وحده يستطيع إعادة تعيينها من لوحة التحكم.':'Forgot your password? Only the admin can reset it from the control panel.',
+'حدث خطأ، حاول مرة أخرى':'Something went wrong, please try again',
+'تعذّر الاتصال بالخادم، حاول مرة أخرى':'Could not reach the server, please try again',
+'تم النسخ':'Copied','جارٍ التنفيذ...':'Working...',
+'✅ تم إنشاء حساب المسؤول وربط جهازك بنجاح — أكواد الاسترداد، احفظها الآن، فلن تظهر مرة أخرى.':'✅ Admin account created and your device linked — save the recovery codes now; they will not be shown again.',
+'محاولات كثيرة خاطئة، انتظر 15 دقيقة وحاول مرة أخرى':'Too many failed attempts; wait 15 minutes and try again',
+'الحساب مقفل من المسؤول، تواصل مع إدارة الورشة':'Account locked by the admin; contact workshop management',
+'الورشة مقفولة مؤقتًا من المسؤول':'Workshop temporarily locked by the admin',
+'للمسؤول فقط':'Admin only','كلمة مرور المسؤول غير صحيحة':'Incorrect admin password',
+'تم إعداد المسؤول بالفعل، والإعداد مقفل نهائيًا':'Admin already set up; setup is permanently locked',
+'خطأ في الخادم':'Server error'};
+var orig=new WeakMap();
+function tr(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!EN[m[2]])return s;return m[1]+EN[m[2]]+m[3]}
+function walk(n,lang){
+ if(n.nodeType===3){if(!orig.has(n))orig.set(n,n.nodeValue);
+  var o=orig.get(n),v=lang==='en'?tr(o):o;if(n.nodeValue!==v)n.nodeValue=v;return}
+ if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE')return;
+ ['placeholder','aria-label'].forEach(function(a){
+  if(n.hasAttribute&&n.hasAttribute(a)){
+   var k=n;if(!orig.has(k))orig.set(k,{});
+   var saved=orig.get(k);if(!(a in saved))saved[a]=n.getAttribute(a);
+   var v=lang==='en'?tr(saved[a]):saved[a];
+   if(n.getAttribute(a)!==v)n.setAttribute(a,v)}});
+ for(var i=0;i<n.childNodes.length;i++)walk(n.childNodes[i],lang)}
+var lang='ar';try{if(localStorage.getItem('warshty-lang')==='en')lang='en'}catch(e){}
+var btn=document.getElementById('langBtn');
+function apply(){
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==='en'?'ltr':'rtl';
+ document.title=lang==='en'?'Warshty | Sign in':'Warshty | ورشتي';
+ walk(document.body,lang);
+ if(btn){btn.textContent=lang==='en'?'عربي':'EN';
+  btn.setAttribute('aria-label',lang==='en'?'تبديل اللغة إلى العربية':'Switch language to English')}
+ try{localStorage.setItem('warshty-lang',lang)}catch(e){}}
+if(btn)btn.onclick=function(){lang=lang==='en'?'ar':'en';apply()};
+apply();
+// translate server error text when it appears
+var e=document.getElementById('e');
+if(e&&window.MutationObserver)new MutationObserver(function(){
+ if(lang==='en'&&e.textContent&&EN[e.textContent.trim()])e.textContent=EN[e.textContent.trim()]
+}).observe(e,{childList:true,characterData:true,subtree:true});
+})();
+</script>
+</body></html>`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
