@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import zlib from 'node:zlib';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -76,7 +77,8 @@ function validateNewUser(db, body, {isAdminSetup = false} = {}) {
   return {errors, username, role};
 }
 
-export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'data'), distDir = DIST} = {}) {
+export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'data'), distDir = DIST,
+  adminSetupToken = process.env.ADMIN_SETUP_TOKEN || ''} = {}) {
   const {db, save} = createDb(dataDir);
   const fails = new Map(); // ip|username -> {count, until}
 
@@ -215,6 +217,15 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       if (adminExists() || db.setupDone)
         return sendJson(res, 403, {error: 'تم إعداد المسؤول بالفعل، والإعداد مقفل نهائيًا'});
       const body = await readBody(req);
+      // Fail closed: first-run setup needs the server-side ADMIN_SETUP_TOKEN
+      // (set in the host's env, never in the DB). If the ephemeral DB is ever
+      // wiped, a stranger who opens the site first cannot claim admin.
+      const expected = String(adminSetupToken || '');
+      const presented = String(body.setupToken || '');
+      const tokenOk = expected.length >= 16 && presented.length > 0 &&
+        crypto.timingSafeEqual(Buffer.from(sha256(presented)), Buffer.from(sha256(expected)));
+      if (!tokenOk)
+        return sendJson(res, 403, {error: 'رمز إعداد المسؤول غير صحيح أو غير مضبوط على السيرفر'});
       const {errors, username} = validateNewUser(db, body, {isAdminSetup: true});
       if (Object.keys(errors).length) return sendJson(res, 400, {errors});
       const admin = {id: uid(), username, email: normUsername(body.email),
@@ -427,6 +438,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
     '.wasm': 'application/wasm', '.png': 'image/png', '.ico': 'image/x-icon',
     '.txt': 'text/plain; charset=utf-8', '.data': 'application/octet-stream'};
+  let gzipCache;
   function serveStatic(req, res, url) {
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/') rel = '/index.html';
@@ -443,7 +455,7 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         'Content-Encoding': 'gzip',
         'Content-Length': gz.length,
         'Vary': 'Accept-Encoding',
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'private, max-age=86400, stale-while-revalidate=604800',
         'X-Content-Type-Options': 'nosniff'});
       return res.end(req.method === 'HEAD' ? undefined : gz);
     }
@@ -451,13 +463,42 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
       // SPA fallback for app routes
       const index = path.join(distDir, 'index.html');
       if (!fs.existsSync(index)) { res.writeHead(503); return res.end('ابنِ المشروع أولًا: npm run build'); }
-      res.writeHead(200, {'Content-Type': MIME['.html'], 'Cache-Control': 'no-store'});
-      return res.end(fs.readFileSync(index));
+      res.writeHead(200, {'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache'});
+      return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(index));
     }
-    res.writeHead(200, {'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      'Cache-Control': rel.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store',
-      'X-Content-Type-Options': 'nosniff'});
-    res.end(fs.readFileSync(file));
+    // Cache policy: hashed /assets immutable; engine/unity files (stable names)
+    // cached a day with stale-while-revalidate + ETag; HTML never cached.
+    const ext = path.extname(file);
+    const stat = fs.statSync(file);
+    const etag = '"' + stat.size + '-' + Math.floor(stat.mtimeMs) + '"';
+    const cache = rel.includes('/assets/') ? 'public, max-age=31536000, immutable'
+      : /\/(engines|unity-build)\//.test(rel) ? 'private, max-age=86400, stale-while-revalidate=604800'
+      : ext === '.html' ? 'no-cache' : 'private, max-age=3600, stale-while-revalidate=86400';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, {'ETag': etag, 'Cache-Control': cache}); return res.end();
+    }
+    let body = fs.readFileSync(file);
+    const headers = {'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': cache, 'ETag': etag, 'Vary': 'Accept-Encoding',
+      'X-Content-Type-Options': 'nosniff'};
+    // Precompressed sibling (.gz) wins; otherwise gzip text assets on the fly
+    // (cached in memory by etag) — JS/CSS/HTML/SVG shrink ~70-80%.
+    const compressible = ['.js', '.css', '.html', '.json', '.svg', '.txt'].includes(ext);
+    if (compressible && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      if (fs.existsSync(file + '.gz')) body = fs.readFileSync(file + '.gz');
+      else {
+        gzipCache ??= new Map();
+        if (!gzipCache.has(etag)) {
+          if (gzipCache.size > 64) gzipCache.clear();
+          gzipCache.set(etag, zlib.gzipSync(body, {level: 9}));
+        }
+        body = gzipCache.get(etag);
+      }
+      headers['Content-Encoding'] = 'gzip';
+    }
+    headers['Content-Length'] = body.length;
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : body);
   }
 
   const server = http.createServer(async (req, res) => {
@@ -616,7 +657,7 @@ ${setup ? `<label>اسم المسؤول</label><input name="name" required autoc
 : `<label>اسم المستخدم</label><input name="username" required autocomplete="username" dir="ltr" placeholder="username">`}
 <label>كلمة المرور</label><input name="password" type="password" required minlength="8"
  autocomplete="${setup ? 'new-password' : 'current-password'}" placeholder="8 أحرف على الأقل">
-${setup ? '' : `<div id="rec" style="display:none"><label>كود الاسترداد (لإضافة هذا الجهاز كجهاز مسؤول)</label>
+${setup ? `<label>رمز إعداد المسؤول (من إعدادات السيرفر)</label><input name="setupToken" type="password" required dir="ltr" autocomplete="off" placeholder="ADMIN_SETUP_TOKEN">` : `<div id="rec" style="display:none"><label>كود الاسترداد (لإضافة هذا الجهاز كجهاز مسؤول)</label>
 <input name="recoveryCode" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></div>`}
 <div class="err" id="e" role="alert"></div>
 <button id="btn">${setup ? 'إنشاء حساب المسؤول وربط جهازي' : 'دخول ورشتي'}</button>
