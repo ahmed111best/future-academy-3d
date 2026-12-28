@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0B1120" />
+    <meta name="theme-color" content="#2a0057" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Warshty ورشتي - منصة الورش الافتراضية لمدارس التكنولوجيا التطبيقية" />
     <meta property="og:title" content="Warshty ورشتي | الورش الافتراضية 3D" />
@@ -33,10 +33,10 @@
       .warshty-loading{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:18px;overflow:hidden;color:#fff;
         text-align:center;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;
-        background:radial-gradient(700px 420px at 82% 8%,rgba(251,191,36,.55),transparent 60%),
-          radial-gradient(760px 480px at 12% 18%,rgba(34,211,238,.5),transparent 62%),
-          radial-gradient(900px 560px at 50% 118%,rgba(236,72,153,.55),transparent 64%),
-          linear-gradient(180deg,#1e1b8f,#5b21b6 38%,#a21caf 68%,#f97316 115%);
+        background:radial-gradient(760px 460px at 84% 6%,rgba(255,79,216,.6),transparent 60%),
+          radial-gradient(820px 500px at 10% 16%,rgba(46,107,255,.62),transparent 62%),
+          radial-gradient(980px 600px at 50% 120%,rgba(224,33,138,.6),transparent 64%),
+          linear-gradient(180deg,#1b0047,#3d0066 38%,#7c1d9e 68%,#e0218a 112%);
         background-size:160% 160%,160% 160%,160% 160%,100% 220%;
         animation:wlSky 9s ease-in-out infinite alternate;transition:opacity .55s,visibility .55s}
       .warshty-loading.done{opacity:0;visibility:hidden;pointer-events:none}
@@ -57,15 +57,18 @@
       .warshty-loading h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);font-weight:1000;
         text-shadow:0 4px 0 rgba(76,29,149,.65),0 14px 34px rgba(0,0,0,.4)}
       .warshty-loading h1 span{color:#67e8f9}
-      .warshty-loading p{margin:0;font-weight:800;color:#fde68a}
+      .warshty-loading p{margin:0;font-weight:800;color:#ffd6f2;position:relative;z-index:1}
+      .warshty-loading::before{content:"";position:absolute;inset:-20%;pointer-events:none;background:repeating-linear-gradient(112deg,transparent 0 120px,rgba(185,242,255,.28) 120px 123px,transparent 123px 300px),repeating-linear-gradient(112deg,transparent 0 190px,rgba(255,79,216,.26) 190px 193px,transparent 193px 460px);animation:wlStreaks 7s linear infinite}
+      @keyframes wlStreaks{to{background-position:600px 0,920px 0}}
+      .warshty-loading h1,.warshty-loading .wl-island,.warshty-loading .wl-bar{position:relative;z-index:1}
       .warshty-loading .wl-bar{width:min(460px,84vw);height:20px;border-radius:999px;
         overflow:hidden;background:rgba(15,10,50,.55);border:2px solid rgba(255,255,255,.65)}
       .warshty-loading .wl-bar i{display:block;height:100%;width:40%;border-radius:999px;
-        background:repeating-linear-gradient(115deg,#fde047 0 18px,#f59e0b 18px 36px);
+        background:linear-gradient(90deg,#38c8ff,#2e6bff 32%,#e0218a 68%,#ff4fd8);box-shadow:0 0 18px rgba(255,79,216,.8);
         animation:wlSlide 1.15s ease-in-out infinite alternate}
       @keyframes wlSlide{from{transform:translateX(-160%)}to{transform:translateX(260%)}}
       @media (prefers-reduced-motion:reduce){.warshty-loading,.warshty-loading .wl-island,
-        .warshty-loading .wl-bar i{animation:none}}
+        .warshty-loading .wl-bar i,.warshty-loading::before{animation:none}}
     </style>
     <div id="warshty-loading" class="warshty-loading" role="status" aria-label="جارٍ تحميل مدينة الورش">
       <div class="wl-island" aria-hidden="true"></div>
