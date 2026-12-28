@@ -1558,3 +1558,22 @@ tbody tr:last-child .td{border-bottom:0}
 }
 
 .result-err{border-color:rgba(225,29,72,.55);background:linear-gradient(160deg,rgba(255,228,230,.95),rgba(255,255,255,.88));color:#881337}
+
+/* ===== Layout repair: no overlapping stage/dock/HUD ===== */
+.city-stage{min-height:0!important}
+.city-stage::before,.city-stage::after{display:none}
+.portal-gate{min-height:168px}
+.portal-name{overflow-wrap:anywhere}
+.dock{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dock .btn-ghost,.dock select{white-space:normal!important;min-width:0;width:100%}
+.dock-label{white-space:normal;line-height:1.25}
+.dock-tooltip{display:none!important}
+.hud-bar{min-width:0}
+.hud-stat{white-space:nowrap}
+.stage-viewport canvas{display:block}
+@media (max-width:640px){
+ .portal-gate{min-height:158px}
+ .hud-bar{gap:8px;padding-inline:10px}
+ .quest-panel{padding:14px}
+}

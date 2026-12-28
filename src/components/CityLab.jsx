@@ -115,11 +115,10 @@ function PortalGate({w,p,active,onEnter}){
 /* ---------- Trainee avatar standing in the city ---------- */
 function AvatarTrainee({color,level,title,points,xpPct,reduced}){
  const vest={fill:color,transition:'fill .5s ease'};
- return <figure className="avatar-trainee pointer-events-none absolute z-30 select-none
-   bottom-28 start-[15%] max-xl:start-[6%] max-lg:bottom-[calc(34dvh+8rem)] max-lg:start-2 max-lg:scale-[.72] max-lg:origin-bottom-right"
+ return <figure className="avatar-trainee pointer-events-none relative z-10 mx-auto select-none"
   aria-label={`شخصية المتدرب — المستوى ${level}، ${title}`}>
   <div className={'avatar-bob '+(reduced?'':'motion-safe:[animation:float_6s_ease-in-out_infinite]')}>
-   <svg viewBox="0 0 160 212" className="h-44 w-auto drop-shadow-[0_18px_28px_rgba(0,0,0,.55)]" aria-hidden="true">
+   <svg viewBox="0 0 160 212" className="h-32 w-auto mx-auto drop-shadow-[0_18px_28px_rgba(0,0,0,.55)]" aria-hidden="true">
     <ellipse cx="80" cy="202" rx="47" ry="9" fill="rgba(0,0,0,.45)"/>
     {/* legs + boots */}
     <path d="M62 138h15l-2 52H58l4-52Z" fill="#1e3a5f"/><path d="M84 138h15l5 52H87l-3-52Z" fill="#24466e"/>
@@ -203,36 +202,19 @@ export default function CityLab({performance,reduced,onProgress}){
    setActive(id);sfx.click();
    document.querySelector('#workshop-stage')?.scrollIntoView({behavior:reduced?'auto':'smooth'})};
  const phasePct=Math.round(seconds/(PHASES[phase][1]*60)*100);
- return <section id="lab" className="city-stage-wrap relative w-[100vw] max-w-none mx-[calc(50%-50vw)]"
+ return <section id="lab" className="city-stage-wrap relative w-full"
    aria-label="مدينة المهن التطبيقية — عشر ورش تفاعلية ثلاثية الأبعاد">
   {/* ===== Immersive full-screen 3D city game stage ===== */}
   <div id="workshop-stage"
-   className="city-stage relative isolate h-[100dvh] min-h-[660px] max-lg:min-h-[740px] scroll-mt-28 overflow-hidden bg-[#050B18]">
-   {/* 3D viewport fills the whole stage (UnityCanvas/Lab3D stretched, untouched) */}
-   <div className={'stage-viewport absolute inset-0 z-0 [&>div]:h-full! [&>div]:rounded-none! '+
-     '[&>div>div:first-child]:h-full! [&>div>div:first-child]:rounded-none! '+
-     '[&>div>div>div:last-child]:bottom-44! [&>div>button]:absolute [&>div>button]:z-30 '+
-     '[&>div>button]:start-4 [&>div>button]:bottom-40 [&>div>button]:backdrop-blur '+
-     'max-lg:[&>div>button]:bottom-auto max-lg:[&>div>button]:top-64'}>
-    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
-   </div>
-   {/* colour wash + vignette over the 3D city */}
-   <div className="stage-vignette pointer-events-none absolute inset-0 z-10 transition-all duration-700" aria-hidden
-    style={{background:`radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, ${def.color} 14%, transparent), transparent 65%),`+
-     'linear-gradient(180deg, rgba(3,8,18,.62), transparent 24%, transparent 58%, rgba(3,8,18,.78))'}}/>
-   {/* portal-enter flash transition */}
-   {entering&&<div key={entering} className="portal-flash pointer-events-none absolute inset-0 z-20 animate-fade-in" aria-hidden
-     style={{background:`radial-gradient(circle at 50% 55%, color-mix(in srgb, ${def.color} 42%, transparent), transparent 62%)`}}>
-    <span className="absolute start-1/2 top-[55%] h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 animate-ping"
-     style={{borderColor:def.color}}/></div>}
+   className="city-stage relative isolate flex flex-col gap-4 overflow-hidden rounded-[2rem] border border-white/10 bg-[#050B18] p-3 shadow-2xl sm:p-5 scroll-mt-32">
    {/* city XP bar pinned to the very top of the stage */}
-   <div className="stage-xp absolute inset-x-0 top-0 z-40 h-1.5 bg-white/10" role="progressbar"
+   <div className="stage-xp relative h-1.5 shrink-0 overflow-hidden rounded-full bg-white/10" role="progressbar"
     aria-valuenow={totals.percent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم إنجاز مدينة الورش">
     <i className="block h-full bg-gradient-to-l from-cyan-300 via-teal-300 to-amber-300 transition-all duration-700"
      style={{width:totals.percent+'%'}}/></div>
 
    {/* ===== HUD top bar ===== */}
-   <header className="stage-hud absolute inset-x-0 top-0 z-30 flex flex-wrap items-start justify-between gap-3 px-4 pt-5 sm:px-6">
+   <header className="stage-hud relative z-10 flex flex-wrap items-center justify-between gap-3">
     <div className="hud-title glass flex items-center gap-3 rounded-3xl px-4 py-3 backdrop-blur-xl"
      style={{background:GLASS_DARK}}>
      <IconBadge n="city" size={26} className="section-head-badge"/>
@@ -257,19 +239,32 @@ export default function CityLab({performance,reduced,onProgress}){
    </header>
 
    {/* ===== Workshop portal gates over the city ===== */}
-   <nav className="portal-row scrollbar-none absolute inset-x-0 top-24 z-30 flex snap-x gap-2.5 overflow-x-auto px-4 pb-3 pt-1
-     max-sm:top-[7.5rem] lg:justify-center" aria-label="بوابات الورش العشر">
+   <nav className="portal-row scrollbar-thin relative z-10 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 pt-1 xl:justify-center" aria-label="بوابات الورش العشر">
     {WORKSHOP_DEFS.map(w=><PortalGate key={w.id} w={w} p={progress[w.id]}
      active={active===w.id} onEnter={enter}/>)}
    </nav>
 
+   <div className="stage-main relative z-10 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+   {/* 3D viewport fills the whole stage (UnityCanvas/Lab3D stretched, untouched) */}
+   <div className="stage-viewport relative h-[560px] min-w-0 overflow-hidden rounded-3xl max-lg:h-[440px] max-sm:h-[340px] [&>div]:h-full! [&>div>div:first-child]:h-full!">
+    <UnityCanvas workshop={active} performance={performance} reduced={reduced} sim={sim}/>
+   {/* colour wash + vignette over the 3D city */}
+   <div className="stage-vignette pointer-events-none absolute inset-0 z-10 transition-all duration-700" aria-hidden
+    style={{background:`radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, ${def.color} 14%, transparent), transparent 65%),`+
+     'linear-gradient(180deg, rgba(3,8,18,.62), transparent 24%, transparent 58%, rgba(3,8,18,.78))'}}/>
+   {/* portal-enter flash transition */}
+   {entering&&<div key={entering} className="portal-flash pointer-events-none absolute inset-0 z-20 animate-fade-in" aria-hidden
+     style={{background:`radial-gradient(circle at 50% 55%, color-mix(in srgb, ${def.color} 42%, transparent), transparent 62%)`}}>
+    <span className="absolute start-1/2 top-[55%] h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 animate-ping"
+     style={{borderColor:def.color}}/></div>}
+   </div>
+   <div className="stage-side flex min-w-0 flex-col gap-4">
    {/* ===== Trainee avatar in the city ===== */}
    <AvatarTrainee color={def.color} level={level} title={LEVEL_TITLES[level-1]}
     points={totals.points} xpPct={xpPct} reduced={reduced}/>
 
    {/* ===== Floating glass quest panel: tasks + workshop timer ===== */}
-   <aside className="quest-panel glass panel-card scrollbar-thin absolute z-30 overflow-y-auto rounded-[1.6rem] p-4 backdrop-blur-xl
-     end-4 top-[17rem] bottom-32 w-[330px] max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-28 max-lg:max-h-[34dvh] max-lg:w-auto"
+   <aside className="quest-panel glass panel-card relative w-full rounded-[1.6rem] p-4 backdrop-blur-xl"
     style={{background:GLASS_DARK,borderColor:`color-mix(in srgb, ${def.color} 38%, transparent)`}}
     aria-label={`مهام ${def.name} ومؤقت الورشة`}>
     <div className="quest-head flex items-center gap-2.5">
@@ -322,10 +317,10 @@ export default function CityLab({performance,reduced,onProgress}){
     </div>
    </aside>
 
+   </div>
+   </div>
    {/* ===== Skills / badges inventory hotbar ===== */}
-   <nav className="hotbar scrollbar-none absolute bottom-14 start-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2
-     gap-2 overflow-x-auto rounded-[1.4rem] border border-white/15 px-2.5 py-2 shadow-2xl backdrop-blur-xl
-     max-lg:bottom-12" style={{background:'rgba(3,8,18,.72)'}}
+   <nav className="hotbar scrollbar-thin relative z-10 mx-auto flex max-w-full gap-2 overflow-x-auto rounded-[1.4rem] border border-white/15 px-2.5 py-2 shadow-2xl backdrop-blur-xl" style={{background:'rgba(3,8,18,.72)'}}
     aria-label="حقيبة المهارات والشارات — اختر ورشة">
     {WORKSHOP_DEFS.map((w,i)=>{const p=progress[w.id],done=p?.steps.length||0,earned=!!p?.badge,isActive=active===w.id;
      return <button key={w.id} type="button" onClick={()=>enter(w.id)} aria-pressed={isActive}
@@ -351,7 +346,7 @@ export default function CityLab({performance,reduced,onProgress}){
   </div>
 
   {/* ===== Floating glass control sheet docked over the stage foot ===== */}
-  <div className="stage-sheet glass panel-card relative z-40 mx-auto -mt-10 w-[min(72rem,calc(100%-2rem))]
+  <div className="stage-sheet glass panel-card relative z-10 mx-auto mt-4 w-full
     rounded-[2rem] p-5 backdrop-blur-xl transition-colors duration-500 sm:p-7"
    style={{background:GLASS_DARK,borderColor:`color-mix(in srgb, ${def.color} 38%, transparent)`,
     boxShadow:`0 30px 80px rgba(0,0,0,.55), 0 0 44px color-mix(in srgb, ${def.color} 22%, transparent)`}}>

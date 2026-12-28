@@ -227,13 +227,13 @@ export default function App(){
      bg-amber-400 text-slate-900 rounded-full px-1.5 py-px ring-2 ring-slate-900" title={'المستوى '+level}>
      <Icon n="star" size={11}/>{level}</span>
    </span>
-   <span className="hud-identity min-w-0 leading-tight shrink-0 max-w-[180px]">
+   <span className="hud-identity min-w-0 leading-tight shrink max-w-[180px] max-sm:max-w-[104px]">
     <b className="block truncate">{me?me.name:role}</b>
     <small className="block text-[11px] text-cyan-200 truncate">
      {role}{me?' • '+me.roleAr:''}{locked?' • الورشة مقفولة':''}</small>
-    <small className="hud-level-label block text-[11px] text-amber-200">المستوى {level} — باقي {xpToNext} نقطة للمستوى {level+1}</small>
+    <small className="hud-level-label block text-[11px] text-amber-200 max-sm:hidden">المستوى {level} — باقي {xpToNext} نقطة للمستوى {level+1}</small>
    </span>
-   <span className="hud-xp flex-1 min-w-[90px]">
+   <span className="hud-xp flex-1 min-w-[56px]">
     <span className="flex justify-between text-[10px] text-slate-300 mb-1">
      <span className="flex items-center gap-1"><Icon n="bolt" size={11} className="text-amber-300"/>XP</span>
      <span dir="ltr">{xpInLevel} / 250</span></span>
@@ -289,7 +289,7 @@ export default function App(){
  </div>}
 
  {/* ===== Stage: one view at a time ===== */}
- <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[132px] lg:pt-[104px] pb-28 lg:pb-8">
+ <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[176px] lg:pt-[104px] pb-32 lg:pb-8">
   <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
    <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals}/>
   </div>
