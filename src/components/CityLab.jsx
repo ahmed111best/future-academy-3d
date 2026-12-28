@@ -103,11 +103,11 @@ function PortalGate({w,p,active,onEnter}){
   <span className="portal-ring relative mx-auto grid h-14 w-14 place-items-center" aria-hidden>
    <svg className="absolute inset-0 -rotate-90" viewBox="0 0 60 60">
     <circle cx="30" cy="30" r={R} fill="rgba(2,6,23,.55)" stroke="rgba(255,255,255,.14)" strokeWidth="4"/>
-    <circle cx="30" cy="30" r={R} fill="none" stroke={earned?'#fbbf24':w.color} strokeWidth="4"
+    <circle cx="30" cy="30" r={R} fill="none" stroke={earned?'#c2a15c':w.color} strokeWidth="4"
      strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*(1-pct/100)}
-     style={{transition:'stroke-dashoffset .7s ease',filter:`drop-shadow(0 0 5px ${earned?'#fbbf24':w.color})`}}/>
+     style={{transition:'stroke-dashoffset .7s ease',filter:'none'}}/>
    </svg>
-   <span style={{color:earned?'#fcd34d':w.color}}><Icon n={WORKSHOP_ICON[w.id]||'wrench'} size={24}/></span>
+   <span style={{color:earned?'#c2a15c':w.color}}><Icon n={WORKSHOP_ICON[w.id]||'wrench'} size={24}/></span>
    {earned&&<span className="portal-badge absolute -top-1 -end-1 grid h-6 w-6 place-items-center rounded-full border border-amber-300/70 bg-amber-400/25 text-amber-200">
     <Icon n="medal" size={13}/></span>}
   </span>
@@ -119,8 +119,8 @@ function PortalGate({w,p,active,onEnter}){
    {earned?'شارة الإتقان':active?'أنت هنا':`${done}/4 • ${p?.points||0} نقطة`}</span>
   <span className="portal-bar mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
    <i className="block h-full rounded-full transition-all duration-700"
-    style={{width:pct+'%',background:earned?'linear-gradient(90deg,#f59e0b,#fde68a)':w.color,
-     boxShadow:`0 0 10px ${earned?'#fbbf24':w.color}`}}/></span>
+    style={{width:pct+'%',background:earned?'#c2a15c':w.color,
+     boxShadow:'none'}}/></span>
  </button>}
 
 /* ---------- Trainee avatar standing in the city ---------- */
@@ -221,7 +221,7 @@ export default function CityLab({performance,reduced,onProgress,quality,onFps}){
    aria-label="مدينة المهن التطبيقية — عشر ورش تفاعلية ثلاثية الأبعاد">
   {/* ===== Immersive full-screen 3D city game stage ===== */}
   <div id="workshop-stage"
-   className="city-stage relative isolate flex flex-col gap-4 overflow-hidden rounded-[2rem] border border-white/10 bg-[#050B18] p-3 shadow-2xl sm:p-5 scroll-mt-32">
+   className="city-stage relative isolate flex flex-col gap-4 overflow-hidden rounded-[2rem] border border-white/10 bg-[#08090a] p-3 shadow-2xl sm:p-5 scroll-mt-32">
    {/* city XP bar pinned to the very top of the stage */}
    <div className="stage-xp relative h-1.5 shrink-0 overflow-hidden rounded-full bg-white/10" role="progressbar"
     aria-valuenow={totals.percent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم إنجاز مدينة الورش">
@@ -349,13 +349,13 @@ export default function CityLab({performance,reduced,onProgress,quality,onFps}){
         :`linear-gradient(165deg, color-mix(in srgb, ${w.color} ${isActive?34:16}%, rgba(3,8,18,.65)), rgba(3,8,18,.75))`,
        boxShadow:isActive?`0 0 0 2px ${w.color}, 0 12px 28px rgba(0,0,0,.5), 0 0 24px color-mix(in srgb, ${w.color} 55%, transparent)`
         :'0 8px 20px rgba(0,0,0,.4)',
-       color:earned?'#fcd34d':w.color,opacity:done===0&&!isActive?.72:1}}>
+       color:earned?'#c2a15c':w.color,opacity:done===0&&!isActive?.72:1}}>
       <span className="hotbar-key absolute end-1 top-0.5 text-[9px] font-black text-slate-400" dir="ltr" aria-hidden>
        {(i+1)%10}</span>
       <Icon n={earned?'medal':WORKSHOP_ICON[w.id]||'wrench'} size={22}/>
       <span className="hotbar-pips absolute bottom-1.5 flex gap-1" aria-hidden>
        {w.steps.map((_,k)=><i key={k} className="block h-1 w-1.5 rounded-full"
-        style={{background:k<done?(earned?'#fbbf24':w.color):'rgba(255,255,255,.22)'}}/>)}</span>
+        style={{background:k<done?(earned?'#c2a15c':w.color):'rgba(255,255,255,.22)'}}/>)}</span>
      </button>})}
    </nav>
   </div>
@@ -500,7 +500,7 @@ function AI({complete,fail,setSim}){
     الكاميرا تفرز المنتجات على الخط ثلاثي الأبعاد الآن</span>}</div></div>}
 
 function Fashion({complete,fail,setSim}){
- const [fabric,setFabric]=useState(''),[color,setColor]=useState('#f472b6'),[pct,setPct]=useState(0),[points,setPoints]=useState([]);
+ const [fabric,setFabric]=useState(''),[color,setColor]=useState('#5e6ad2'),[pct,setPct]=useState(0),[points,setPoints]=useState([]);
  const path=useMemo(()=>Array.from({length:26},(_,i)=>({x:20+i*11.2,y:70+Math.sin(i*.75)*34})),[]);
  const ref=useRef(null);
  const trace=e=>{const r=ref.current.getBoundingClientRect();
@@ -520,13 +520,13 @@ function Fashion({complete,fail,setSim}){
     <input type="color" value={color} onChange={e=>{setColor(e.target.value);setSim(s=>({...s,colorHex:parseInt(e.target.value.slice(1),16)}))}}
      className="w-9 h-9 rounded-lg cursor-pointer bg-transparent border border-white/20"/></label>
    <span className="chip mr-auto">الغرز: <b className={pct>=85?'text-emerald-300':'text-cyan-200'}>{pct}%</b></span></div>
-  <div className="progress-track mt-3" aria-hidden><i style={{width:pct+'%',background:'#f472b6'}}/></div>
+  <div className="progress-track mt-3" aria-hidden><i style={{width:pct+'%',background:'#5e6ad2'}}/></div>
   <svg ref={ref} viewBox="0 0 320 150" className="w-full mt-3 rounded-[1.5rem] border border-pink-300/30 bg-pink-400/5 touch-none cursor-crosshair"
    onPointerMove={e=>e.buttons&&trace(e)} onPointerDown={trace} role="img" aria-label="مسار خياطة للتتبع">
    <rect x="8" y="18" width="304" height="116" rx="18" fill={color} opacity=".22"/>
    <polyline points={path.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="7 7"/>
    <polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round"/>
-   {path.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="3" fill="#f9a8d4"/>)}</svg>
+   {path.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="3" fill="#8a8f98"/>)}</svg>
   <div className="flex gap-2 mt-4 flex-wrap">
    <Btn primary icon="shirt" onClick={()=>pct>=85?complete(3,{active:false,colorHex:parseInt(color.slice(1),16)}):
      fail(`أكمل الغرز أولًا — وصلت ${pct}% والمطلوب 85%`)}>تجميع قطعة الملابس</Btn>
@@ -616,7 +616,7 @@ function Jewelry({complete,fail,setSim}){
    <Btn primary icon="hammer" onClick={hammer}>اطرق المعدن</Btn>
    <span className="chip">استدارة الخاتم: <b className={shape>=84?'text-emerald-300':'text-amber-200'}>{shape}%</b></span>
    <span className="progress-track flex-1 min-w-32" aria-hidden>
-    <i style={{width:shape+'%',background:'linear-gradient(90deg,#f59e0b,#fcd34d)'}}/></span></div>
+    <i style={{width:shape+'%',background:'#c2a15c'}}/></span></div>
   <p className="text-xs tracking-wide text-slate-400 font-bold mt-5 mb-2">اختر الحجر الكريم</p>
   <div className="flex gap-2 flex-wrap">
    {[['ياقوت','#f87171'],['زمرد','#34d399'],['ياقوت أزرق','#60a5fa'],['ألماس','#e2e8f0']].map(g=>
@@ -769,7 +769,7 @@ function Agri({complete,fail,setSim}){
     <b className={st.ideal?'text-emerald-300':'text-lime-200'} dir="ltr">{st.growth}%</b></div>
    <div className="progress-track progress-lg mt-3" role="progressbar" aria-valuenow={st.growth}
     aria-valuemin="0" aria-valuemax="100" aria-label="مؤشر نمو المحصول">
-    <i style={{width:st.growth+'%',background:'linear-gradient(90deg,#a3e635,#10b981)'}}/></div>
+    <i style={{width:st.growth+'%',background:'#7fae8f'}}/></div>
    <p className={'status-line mt-3 '+(st.ideal?'text-emerald-200':'text-slate-300')}>
     <span className={'status-dot '+(st.ideal?'status-dot-on':'')} aria-hidden/>
     {st.ideal?'بيئة نمو مثالية داخل الصوبة':'اضبط الحساسات الثلاثة داخل نطاقاتها الخضراء'}</p>

@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
-import Lab3D from './Lab3D.jsx';
+import {useEffect,useRef,useState,lazy,Suspense} from 'react';
+const Lab3D=lazy(()=>import('./Lab3D.jsx'));
 import {bridgeMessage} from '../lib/logic.js';
 // Unity WebGL integration: place export in public/unity-build/ (build.loader.js, build.data, build.framework.js, build.wasm).
 // If absent, the built-in Three.js lab runs immediately. JS->Unity bridge uses SendMessage.
@@ -28,7 +28,7 @@ export default function UnityCanvas({workshop,onTask,performance,reduced,sim,qua
    unityRef.current.SendMessage(m.gameObject,m.method,m.value)}},[workshop,state]);
  const fullscreen=()=>wrapRef.current?.requestFullscreen?.();
  if(engine==='three'||state==='fallback')return <div ref={wrapRef} className="relative">
-   <Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/>
+   <Suspense fallback={<div className="skeleton-panel" style={{minHeight:'480px'}} role="status"><span className="skeleton-shimmer"/><b>جارٍ تجهيز المختبر ثلاثي الأبعاد…</b></div>}><Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/></Suspense>
    <div className="absolute top-3 left-3 z-20 flex gap-1.5">
     <button onClick={fullscreen} className="btn-ghost !py-1.5 !px-2.5 !text-xs backdrop-blur-xl bg-slate-900/60">⛶ ملء الشاشة</button>
     <button onClick={()=>{setState('checking');setEngine('unity')}}
@@ -37,7 +37,7 @@ export default function UnityCanvas({workshop,onTask,performance,reduced,sim,qua
    </div></div>;
  return <div ref={wrapRef} className="relative h-[480px] max-md:h-[380px] rounded-3xl overflow-hidden border border-cyan-300/25 bg-black">
   <canvas ref={canvasRef} className="w-full h-full block"/>
-  {state!=='unity'&&<div className="absolute inset-0 grid place-items-center bg-[#0B1120]/90">
+  {state!=='unity'&&<div className="absolute inset-0 grid place-items-center bg-[#0b0c0d]/90">
     <div className="w-72 text-center"><div className="text-5xl mb-4 animate-pulse">⚙️</div>
     <p className="mb-3">جاري تحميل محرك Unity… {progress}%</p>
     <div className="h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-cyan-300 transition-all" style={{width:progress+'%'}}/></div></div></div>}

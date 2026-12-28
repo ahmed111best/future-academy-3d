@@ -7,7 +7,7 @@ import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js';
-import {tierSettings} from '../lib/quality.js';
+import {tierSettings} from '../lib/quality.js';import {isScrolling} from '../lib/scrollPerf.js';
 import {WORKSHOP_BY_ID} from '../lib/workshops.js';
 // Three.js applied-careers city scenes. Each scene mirrors the Unity scene of
 // the same name in workshops.js; `sim` = {level:0..4 completed steps, active, value}.
@@ -23,16 +23,16 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   el.appendChild(renderer.domElement);
   const def=WORKSHOP_BY_ID[workshop]||WORKSHOP_BY_ID.software;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1120);
-  scene.fog=new THREE.FogExp2(0x0b1120,0.026);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0c0d);
+  scene.fog=new THREE.FogExp2(0x0b0c0d,0.026);
   try{const pmrem=new THREE.PMREMGenerator(renderer);
    scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
    scene.environmentIntensity=Q.envIntensity;pmrem.dispose()}catch{}
   // Cosmic gradient sky dome + nebula sprites + starfield (procedural).
   const sky=new THREE.Mesh(new THREE.SphereGeometry(58,32,18),new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,fog:false,
-    uniforms:{top:{value:new THREE.Color(0x1b0047)},mid:{value:new THREE.Color(0x3d0066)},
-      bot:{value:new THREE.Color(0x0b1120)},glow:{value:new THREE.Color(def.color)}},
+    uniforms:{top:{value:new THREE.Color(0x141517)},mid:{value:new THREE.Color(0x0f1011)},
+      bot:{value:new THREE.Color(0x0b0c0d)},glow:{value:new THREE.Color(def.color)}},
     vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 vP;uniform vec3 top,mid,bot,glow;
       void main(){float h=normalize(vP).y*.5+.5;
@@ -44,17 +44,17 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');
     gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
     return new THREE.CanvasTexture(cv)})();
-  [[0xff4fd8,-26,13,-34,34],[0x2e6bff,28,16,-30,30],[0xe0218a,4,20,-40,38]].forEach(([c,x,y,z,sc])=>{
+  [[0x26272b,-26,13,-34,34],[0x1f2022,28,16,-30,30],[0x191a1b,4,20,-40,38]].forEach(([c,x,y,z,sc])=>{
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,
       opacity:.34,depthWrite:false,fog:false}));sp.position.set(x,y,z);sp.scale.set(sc,sc*.62,1);scene.add(sp)});
   const camera=new THREE.PerspectiveCamera(48,1,0.1,160);
   let theta=0.65,phi=1.02,radius=13.5,targetTheta=theta;
-  scene.add(new THREE.HemisphereLight(0x9fdfff,0x111827,1.15));
+  scene.add(new THREE.HemisphereLight(0xd0d3d8,0x111827,1.15));
   const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(6,11,4);
   key.castShadow=Q.shadow>0;if(Q.shadow)key.shadow.mapSize.set(Q.shadow,Q.shadow);key.shadow.radius=4;scene.add(key);
   const accent=new THREE.PointLight(new THREE.Color(def.color),70,32);accent.position.set(-5,4.5,3);scene.add(accent);
   const warm=new THREE.PointLight(0xffb86b,32,26);warm.position.set(5,3,-4);scene.add(warm);
-  const rim=new THREE.DirectionalLight(0x67e8f9,1.1);rim.position.set(-7,5,-8);scene.add(rim);
+  const rim=new THREE.DirectionalLight(0x8a8f98,1.1);rim.position.set(-7,5,-8);scene.add(rim);
   key.shadow.bias=-0.0004;key.shadow.normalBias=.02;
   key.shadow.camera.left=-11;key.shadow.camera.right=11;
   key.shadow.camera.top=11;key.shadow.camera.bottom=-11;
@@ -82,7 +82,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     for(let i=0;i<n;i+=4){g.fillStyle=i%8?'rgba(0,0,0,.10)':'rgba(255,255,255,.22)';
       g.fillRect(i,0,2,n);g.fillRect(0,i,n,2)}},4,4);
   const screenTex=tex((g,n)=>{g.fillStyle='#031525';g.fillRect(0,0,n,n);
-    const cols=['#22d3ee','#4ade80','#facc15','#f472b6','#e2e8f0'];
+    const cols=['#8a8f98','#7fae8f','#c2a15c','#5e6ad2','#e2e8f0'];
     for(let r=0;r<14;r++){let x=12+(r%3)*18;while(x<n-30){const w=18+Math.random()*54;
       g.fillStyle=cols[(r+x)%cols.length];g.globalAlpha=.85;
       g.fillRect(x,14+r*17,Math.min(w,n-x-10),7);x+=w+12}}g.globalAlpha=1},1,1);
@@ -161,7 +161,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
   const holo=new THREE.Group();holo.position.set(0,.06,0);scene.add(holo);
   const ring1=tor(3.1,.035,M(new THREE.Color(def.color).getHex(),.25,.3,new THREE.Color(def.color).getHex()),0,0,0,holo);
   ring1.rotation.x=Math.PI/2;
-  const ring2=tor(2.35,.025,M(0xff4fd8,.25,.3,0xff4fd8),0,.02,0,holo);ring2.rotation.x=Math.PI/2;
+  const ring2=tor(2.35,.025,M(0x5e6ad2,.25,.3,0x5e6ad2),0,.02,0,holo);ring2.rotation.x=Math.PI/2;
   // --- 3D trainee character (helmet, visor, glowing core, animated arm) ---
   const trainee=new THREE.Group();trainee.position.set(-5.6,0,-3.4);trainee.rotation.y=.55;scene.add(trainee);
   const suit=M(0x1e3a5f,.62,.25),vest=M(new THREE.Color(def.color).getHex(),.55,.2,new THREE.Color(def.color).getHex());
@@ -169,7 +169,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
   box(.42,.18,.62,M(0x0f172a,.6,.3),-.22,.09,.08,trainee);box(.42,.18,.62,M(0x0f172a,.6,.3),.22,.09,.08,trainee);
   const torso=cyl(.52,.62,1.05,vest,0,1.62,0,trainee,24);torso.scale.z=.78;
   box(.9,.14,.1,M(0xe2e8f0,.4,.4),0,1.5,.42,trainee);
-  const core=sph(.16,M(0x67e8f9,.15,.2,0x22d3ee),0,1.86,.44,trainee);
+  const core=sph(.16,M(0x8a8f98,.15,.2,0x22d3ee),0,1.86,.44,trainee);
   const armL=new THREE.Group();armL.position.set(-.62,2.02,0);trainee.add(armL);
   cyl(.16,.14,.95,suit,0,-.45,0,armL);sph(.17,M(0xf2c49b,.7,.02),0,-.98,0,armL);
   const armR=new THREE.Group();armR.position.set(.62,2.02,0);trainee.add(armR);
@@ -235,7 +235,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     bench(0,0,5.4);
     const machine=new THREE.Group();machine.position.set(-1.2,1.15,0);scene.add(machine);
     box(2.5,.35,1.1,M(0xe5e7eb,.3,.6),0,.18,0,machine);
-    box(.45,1.25,.8,M(0xf472b6,.35,.5),-.95,.95,0,machine);
+    box(.45,1.25,.8,M(0x62666d,.35,.5),-.95,.95,0,machine);
     box(2.2,.5,.75,M(0xf9a8d4,.3,.55),.1,1.45,0,machine);
     box(.4,.9,.6,M(0xe5e7eb,.3,.6),1.05,.95,0,machine);
     const needle=cyl(.035,.012,.75,M(0xffffff,.15,.95),1.05,.45,.18,machine);
@@ -244,15 +244,15 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     for(let i=0;i<9;i++)box(.2,.035,.06,M(0xffffff,.6,.05,0xffffff),-.55+i*.32,1.25,.75);
     const dress=new THREE.Group();dress.position.set(3.7,0,-1.6);scene.add(dress);
     cyl(.08,.08,2.6,M(0x475569,.35,.85),0,1.3,0,dress);
-    const skirt=cyl(.42,1.05,1.7,fabricMat(0xf472b6),0,1.65,0,dress,36);
-    cyl(.38,.48,.85,fabricMat(0xec4899),0,2.85,0,dress,32);
+    const skirt=cyl(.42,1.05,1.7,fabricMat(0x7c85a8),0,1.65,0,dress,36);
+    cyl(.38,.48,.85,fabricMat(0x5e6ad2),0,2.85,0,dress,32);
     const spool=cyl(.3,.3,.75,M(0xef4444,.7,.05),-3.4,1.55,1.4);
     animated.push(t=>{const s=simRef.current;const sew=s.active||s.level>=2;
       needle.position.y=.45+(sew?Math.abs(Math.sin(t*16))*.34:0);
       wheel.rotation.x=sew?t*7:0;fabric.position.x=.7+(sew?Math.sin(t*2)*.12:0);
       dress.rotation.y=t*.45;dress.visible=s.level>=3||(s.value||0)>=45;
       dress.scale.setScalar(.55+Math.min(100,s.value||0)/100*.45);
-      skirt.material.color.set(s.colorHex||0xf472b6)});
+      skirt.material.color.set(s.colorHex||0x7c85a8)});
   }else if(workshop==='automotive'){
     const car=new THREE.Group();scene.add(car);
     const paint=new THREE.MeshPhysicalMaterial({color:0x0284c7,roughness:.16,metalness:.55,
@@ -262,7 +262,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     [-1.55,1.55].forEach(x=>{box(.07,.5,.05,steelMat,x,1.02,1.14,car);box(.07,.5,.05,steelMat,x,1.02,-1.14,car)});
     box(.5,.1,.05,steelMat,-.55,1.28,1.14,car);box(.5,.1,.05,steelMat,.75,1.28,1.14,car);
     box(.34,.16,1.55,M(0xef4444,.25,.3,0xdc2626),-2.93,1.18,0,car);
-    box(2.8,.82,1.98,new THREE.MeshStandardMaterial({color:0x0b1120,roughness:.08,metalness:.9,transparent:true,opacity:.92}),-.2,1.82,0,car);
+    box(2.8,.82,1.98,new THREE.MeshStandardMaterial({color:0x0b0c0d,roughness:.08,metalness:.9,transparent:true,opacity:.92}),-.2,1.82,0,car);
     box(5.9,.22,2.3,M(0x111827,.4,.8),0,.55,0,car);
     [[-2,1.15],[2,1.15],[-2,-1.15],[2,-1.15]].forEach(p=>{const w=cyl(.56,.56,.36,M(0x09090b,.85,.1),p[0],.56,p[1],car,36);w.rotation.x=Math.PI/2;
       const hub=cyl(.25,.25,.4,steelMat,p[0],.56,p[1],car,24);hub.rotation.x=Math.PI/2;
@@ -309,7 +309,7 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     bench(0,0,5.6);
     const ring=new THREE.Group();ring.position.set(0,2.35,-.4);scene.add(ring);
     const band=tor(1.35,.24,new THREE.MeshPhysicalMaterial({color:0xf6c453,roughness:.14,metalness:1,clearcoat:.7,envMapIntensity:1.5}),0,0,0,ring);
-    const gems=[];const gemCols=[0x38bdf8,0xef4444,0x22c55e,0xa78bfa,0xf472b6];
+    const gems=[];const gemCols=[0x6e7f8d,0xb06a6a,0x7fae8f,0x7c85a8,0xc9ccd1];
     for(let i=0;i<5;i++){const a=Math.PI*(.18+i*.16);
       const g=new THREE.Mesh(new THREE.OctahedronGeometry(.3),
         new THREE.MeshPhysicalMaterial({color:gemCols[i],roughness:.05,metalness:.1,
@@ -447,13 +447,15 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
     else if(e.key==='+'||e.key==='=')targetRadius=Math.max(8.5,targetRadius-1);
     else if(e.key==='-')targetRadius=Math.min(19,targetRadius+1);else return;
     lastInteract=performance.now()};
-  el.addEventListener('pointerdown',down);addEventListener('pointerup',up);
-  el.addEventListener('pointermove',move);el.addEventListener('wheel',wheel,{passive:false});
+  el.addEventListener('pointerdown',down,{passive:true});addEventListener('pointerup',up,{passive:true});
+  el.addEventListener('pointermove',move,{passive:true});el.addEventListener('wheel',wheel,{passive:false});
   el.addEventListener('dblclick',dbl);el.addEventListener('keydown',keys);
-  const clock=new THREE.Clock();let raf,last=0,frames=0,fpsWindow=performance.now();
-  const tick=()=>{raf=requestAnimationFrame(tick);
-    if(document.hidden)return;
-    const t=reduced?0:clock.getElapsedTime();
+  let visible=true;const vio=new IntersectionObserver(es=>{visible=es[0].isIntersecting},{rootMargin:'160px'});vio.observe(el);
+  let raf,last=0,frames=0,fpsWindow=performance.now(),tAcc=0,lastNow=performance.now();
+  const tick=()=>{raf=requestAnimationFrame(tick);const nowMs=performance.now();
+    if(document.hidden||!visible||(isScrolling()&&!drag)){lastNow=nowMs;fpsWindow=nowMs;frames=0;return}
+    tAcc+=Math.min(.05,(nowMs-lastNow)/1000);lastNow=nowMs;
+    const t=reduced?0:tAcc;
     const dt=Math.min(.05,t-last||.016);last=t;
     frames++;const now=performance.now();
     if(now-fpsWindow>=2000){onFps?.(Math.round(frames*1000/(now-fpsWindow)));
@@ -472,15 +474,15 @@ export default function Lab3D({workshop,onTask,performance:perfLegacy=false,redu
       p.scale.setScalar(Math.max(.01,p.userData.life));
       if(p.userData.life<=0){scene.remove(p);sparks.splice(i,1)}}
     if(composer)composer.render();else renderer.render(scene,camera)};tick();
-  return()=>{cancelAnimationFrame(raf);ro.disconnect();
+  return()=>{cancelAnimationFrame(raf);ro.disconnect();vio.disconnect();
     el.removeEventListener('pointerdown',down);removeEventListener('pointerup',up);
     el.removeEventListener('pointermove',move);el.removeEventListener('wheel',wheel);
     el.removeEventListener('dblclick',dbl);el.removeEventListener('keydown',keys);
     composer?.dispose?.();renderer.dispose();el.innerHTML='';
     scene.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())})};
  },[workshop,tier,reduced]);
- return <div className="relative h-[500px] max-md:h-[390px] overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#0B1120]">
-  <div ref={mount} tabIndex={0} role="application" aria-label="مشهد الورشة ثلاثي الأبعاد — اسحب للتدوير واستخدم الأسهم وعجلة الفأرة" className="absolute inset-0 cursor-grab active:cursor-grabbing touch-none outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"/>
+ return <div className="relative h-[500px] max-md:h-[390px] overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#0b0c0d]">
+  <div ref={mount} tabIndex={0} role="application" aria-label="مشهد الورشة ثلاثي الأبعاد — اسحب للتدوير واستخدم الأسهم وعجلة الفأرة" className="absolute inset-0 cursor-grab active:cursor-grabbing [touch-action:pan-y] outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"/>
   <div className="absolute bottom-3 right-3 left-3 flex justify-between gap-2 text-xs pointer-events-none">
    <span className="glass px-3 py-2 rounded-full">{hint}</span>
    <span className="glass px-3 py-2 rounded-full text-cyan-200">{WORKSHOP_BY_ID[workshop]?.en} • Three.js • {tier}</span></div></div>

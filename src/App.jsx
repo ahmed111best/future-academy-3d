@@ -1,7 +1,18 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
-import Background3D from './components/Background3D.jsx';
-import CityLab from './components/CityLab.jsx';
-import LobbyHero from './components/LobbyHero.jsx';
+import {useEffect,useMemo,useRef,useState,lazy,Suspense} from 'react';
+const Background3D=lazy(()=>import('./components/Background3D.jsx'));
+const CityLab=lazy(()=>import('./components/CityLab.jsx'));
+const LobbyHero=lazy(()=>import('./components/LobbyHero.jsx'));
+/* Mount heavy 3D only when the browser is idle (or after a short cap), so first
+   paint / interaction is never blocked by Three.js parsing. */
+function Deferred({delay=1200,children,fallback=null}){
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{let t;const go=()=>setReady(true);
+  if('requestIdleCallback' in window){const id=requestIdleCallback(go,{timeout:delay});
+   return()=>cancelIdleCallback(id)}
+  t=setTimeout(go,Math.min(delay,600));return()=>clearTimeout(t)},[delay]);
+ return ready?children:fallback}
+const Skeleton=({label,h='480px'})=><div className="skeleton-panel" style={{minHeight:h}}
+ role="status" aria-label={label}><span className="skeleton-shimmer"/><b>{label}</b></div>;
 import {SCHOOLS,WORKSHOPS,DEPARTMENTS,GRADES,filterSchools,eligibility,nextSlots,validateBooking,buildPass} from './lib/logic.js';
 import {getStoredLang,storeLang,setDocumentLang,localeFor,observeTranslations,t as tr} from './lib/i18n.js';
 import {detectTier,deviceSignals,adaptTier,getStoredQuality,storeQuality,nextQualityMode,qualityModeLabel} from './lib/quality.js';
@@ -183,7 +194,7 @@ export default function App(){
   ...(me?.role==="admin"?[['admin','المسؤول','shield']]:[])];
  const viewCls=(v,extra='')=>'view-panel '+(view===v?'view-enter view-active block ':'view-hidden hidden ')+extra;
  return <div className="game-shell min-h-screen text-white">
- <Background3D performance={perf} reduced={reduced} quality={tier}/>
+ <Deferred delay={2500}><Suspense fallback={null}><Background3D performance={perf} reduced={reduced} quality={tier}/></Suspense></Deferred>
 
  {/* ===== Side dock (RTL: right) ===== */}
  <aside className="dock dock-side fixed right-3 top-3 bottom-3 z-50 w-[92px] max-lg:hidden print:hidden
@@ -318,9 +329,9 @@ export default function App(){
  {/* ===== Stage: one view at a time ===== */}
  <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[176px] lg:pt-[104px] pb-32 lg:pb-8">
   <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
-   <LobbyHero navItems={navItems} view={view} go={go} totals={labTotals}
-    level={level} role={role} reduced={reduced} quality={tier}/>
-   <CityLab performance={perf} reduced={reduced} onProgress={setLabTotals} quality={tier} onFps={onFps}/>
+   <Suspense fallback={<Skeleton label="جارٍ تجهيز الردهة…" h="520px"/>}><LobbyHero navItems={navItems} view={view} go={go} totals={labTotals}
+    level={level} role={role} reduced={reduced} quality={tier}/></Suspense>
+   <Deferred delay={1800} fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><Suspense fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><CityLab performance={perf} reduced={reduced} onProgress={setLabTotals} quality={tier} onFps={onFps}/></Suspense></Deferred>
   </div>
  <section id="guide" aria-hidden={view!=='guide'} className={viewCls('guide','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="book" kicker="قبل أن تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"
@@ -582,6 +593,9 @@ function AdminPanel({locked,setLocked,lang='ar'}){
  const [msg,setMsg]=useState(null),[edit,setEdit]=useState(null);
  const [formErrors,setFormErrors]=useState({}),[creating,setCreating]=useState(false);
  const [devices,setDevices]=useState([]),[codesLeft,setCodesLeft]=useState(0),[newCodes,setNewCodes]=useState(null);
+ const [allowed,setAllowed]=useState([]),[allowForm,setAllowForm]=useState({email:'',role:'student'});
+ const loadAllowed=async()=>{const d=await fetch('/api/admin/allowed-emails').then(r=>r.json()).catch(()=>({}));setAllowed(d.allowedEmails||[])};
+ useEffect(()=>{loadAllowed()},[]);
  const loadDevices=async()=>{const d=await fetch('/api/admin/devices').then(r=>r.json()).catch(()=>({}));
    setDevices(d.devices||[]);setCodesLeft(d.recoveryCodesRemaining||0)};
  useEffect(()=>{loadDevices()},[]);
@@ -666,6 +680,31 @@ function AdminPanel({locked,setLocked,lang='ar'}){
      <b className="flex items-center gap-2 text-cyan-100"><Icon n="key" size={17}/>احفظ هذه الأكواد الآن، فلن تظهر مرة أخرى:</b>
      <pre dir="ltr" className="text-left font-mono leading-8 mt-3 p-4 rounded-2xl bg-black/40 overflow-x-auto">{newCodes.join('\n')}</pre>
      <button className="btn-primary !py-2 mt-4" onClick={()=>setNewCodes(null)}><Icon n="check" size={15}/>حفظتها</button></div>}
+  </div>
+  <div className="glass panel-card rounded-[2rem] p-6 mb-5">
+   <div className="flex items-center gap-3 flex-wrap"><IconBadge n="shield" size={22}/>
+    <div><b className="block text-lg">البريد المسموح له بالدخول بجوجل</b>
+    <p className="text-slate-400 text-sm leading-7">لا يدخل بجوجل إلا بريد تضيفه هنا بنفسك. بعد أول دخول ينشئ صاحب البريد اسم مستخدم وكلمة مرور، ويبقى الدخول العادي بالحساب الذي تنشئه أنت متاحًا.</p></div></div>
+   <form className="grid md:grid-cols-3 gap-3 mt-5" onSubmit={async e=>{e.preventDefault();
+     const d=await api('/api/admin/allowed-emails','POST',{email:allowForm.email.trim().toLowerCase(),role:allowForm.role});
+     if(d){setAllowForm({email:'',role:'student'});setMsg({ok:true,text:`تم السماح لبريد ${d.allowedEmail.email} بالدخول بجوجل`});loadAllowed()}}}>
+    <Field label="البريد الإلكتروني المسموح *"><input className="input" dir="ltr" type="email" required value={allowForm.email} onChange={e=>setAllowForm({...allowForm,email:e.target.value})} placeholder="student@gmail.com"/></Field>
+    <Field label="الدور عند الدخول"><select className="input" value={allowForm.role} onChange={e=>setAllowForm({...allowForm,role:e.target.value})}>
+     {ROLE_OPTS.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select></Field>
+    <button className="btn-primary self-end !py-3"><Icon n="check" size={16}/>السماح لهذا البريد</button></form>
+   <div className="space-y-2.5 mt-5">{allowed.length===0&&<p className="text-slate-400 text-sm">لا يوجد بريد مسموح بعد — دخول جوجل مغلق على الجميع.</p>}
+    {allowed.map(a=><div key={a.id} className="device-row">
+     <span className="min-w-0"><b className="block truncate" dir="ltr">{a.email}</b>
+      <small className="block text-slate-400">{a.roleAr} • {a.active?'مسموح':'موقوف'} • {a.used?'دخل وأنشأ حسابه':'لم يدخل بعد'}{a.linkedUser?` • @${a.linkedUser.username}`:''}</small></span>
+     <select className="input !w-36 mr-auto" value={a.role} onChange={async e=>{await api(`/api/admin/allowed-emails/${a.id}`,'PATCH',{role:e.target.value});loadAllowed();load()}}>
+      {ROLE_OPTS.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select>
+     <button className="btn-ghost !py-1.5" onClick={async()=>{await api(`/api/admin/allowed-emails/${a.id}`,'PATCH',{active:!a.active});loadAllowed()}}>
+      <Icon n={a.active?'lock':'unlock'} size={15}/>{a.active?'إيقاف السماح':'إعادة السماح'}</button>
+     <button className="btn-ghost !py-1.5 !text-rose-300" onClick={async()=>{
+       if(confirm(tr(`حذف سماح ${a.email} نهائيًا؟`,`Permanently remove allowance for ${a.email}?`,lang))){
+         await api(`/api/admin/allowed-emails/${a.id}`,'DELETE');loadAllowed()}}}>
+      <Icon n="trash" size={15}/>حذف السماح</button>
+    </div>)}</div>
   </div>
   <form onSubmit={create} noValidate className="glass panel-card rounded-[2rem] p-6 mb-6">
    <div className="flex items-center gap-3 pb-4 mb-5 border-b border-white/10">

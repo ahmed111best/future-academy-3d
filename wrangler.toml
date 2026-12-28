@@ -1,0 +1,9 @@
+# Cloudflare Worker (edge proxy/cache) for Warshty. Deploy: npx wrangler deploy
+# Set the origin first: npx wrangler secret put ORIGIN_URL
+name = "warshty"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# ORIGIN_URL = "https://warshty.onrender.com"  # set as secret/var, no trailing slash

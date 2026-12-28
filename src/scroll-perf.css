@@ -1,0 +1,112 @@
+/* ============================================================
+   Warshty — SCROLL PERFORMANCE (imported LAST, wins on order)
+   Goal: smooth up/down scrolling on mobile + desktop.
+   Kills the classic jank sources: huge backdrop blurs over a
+   fixed animated background, permanent will-change layers,
+   mandatory scroll-snap, and decorative animations running
+   offscreen / while the user is scrolling.
+   Visual identity (cosmic glass) is kept, just cheaper.
+   ============================================================ */
+
+/* Native scrolling must never be hijacked by CSS smooth-scroll;
+   programmatic scrollIntoView({behavior:'smooth'}) still works. */
+html{scroll-behavior:auto;overscroll-behavior-y:none}
+body{
+  /* fixed backgrounds repaint the whole viewport every frame */
+  background-attachment:scroll!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:none;
+}
+/* Fixed cosmic layers: keep them, but on their own composited
+   layer and paused while scrolling (see .is-scrolling below). */
+body::before,body::after{will-change:auto;transform:translateZ(0)}
+
+/* ---------- backdrop blur: 20-24px+saturate -> 8px, no saturate ---------- */
+.side-dock,.dock-side,.hud-bar,.bottom-nav,.hotbar,.portal-panel,
+.portal-glass,.glass,.quest-panel,.stage-sheet,.engine-menu,
+.lobby-widget,.lobby-topbar,.hud-title,.avatar-plate,.portal-gate,
+.backdrop-blur-xl,.backdrop-blur-lg,.backdrop-blur-md{
+  backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+}
+thead .th,.portal-state{
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
+/* While actively scrolling, backdrop blur is the #1 frame killer:
+   drop it entirely until scroll settles (~140ms, see scrollPerf.js). */
+html.is-scrolling .side-dock,html.is-scrolling .dock-side,
+html.is-scrolling .hud-bar,html.is-scrolling .bottom-nav,
+html.is-scrolling .hotbar,html.is-scrolling .portal-panel,
+html.is-scrolling .portal-glass,html.is-scrolling .glass,
+html.is-scrolling .quest-panel,html.is-scrolling .stage-sheet,
+html.is-scrolling .lobby-widget,html.is-scrolling .lobby-topbar,
+html.is-scrolling .hud-title,html.is-scrolling .avatar-plate,
+html.is-scrolling .portal-gate,html.is-scrolling .backdrop-blur-xl,
+html.is-scrolling .backdrop-blur-lg,html.is-scrolling .backdrop-blur-md{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+/* Pause decorative infinite animations while scrolling. */
+html.is-scrolling body::before,html.is-scrolling body::after,
+html.is-scrolling .lobby-sky::before,html.is-scrolling .lobby-sky::after,
+html.is-scrolling .lobby-aurora,html.is-scrolling .warp-rings,
+html.is-scrolling .warp-ring-energy,html.is-scrolling .warp-core,
+html.is-scrolling .warp-trainee,html.is-scrolling .warp-streaks,
+html.is-scrolling .warp-sparks,html.is-scrolling .portal-ring,
+html.is-scrolling .avatar-bob,html.is-scrolling .animate-float,
+html.is-scrolling .animate-bob,html.is-scrolling .animate-glow,
+html.is-scrolling .animate-spin-slow,html.is-scrolling .lobby-island-wrap{
+  animation-play-state:paused!important;
+}
+
+/* ---------- will-change: only while interacting, never permanent ---------- */
+.card3d,.avatar-bob,.lobby-card,.portal-gate,.flip-inner{will-change:auto}
+.card3d:hover,.card3d:focus-visible,.lobby-card:hover,
+.portal-gate:hover{will-change:transform}
+.flip-inner{transition:transform .6s var(--ease)}
+.flip:active .flip-inner,.flip:focus-visible .flip-inner{will-change:transform}
+
+/* ---------- offscreen: skip rendering + pause animations ----------
+   content-visibility lets the browser skip layout/paint for
+   below-fold panels; intrinsic size prevents scrollbar jumps. */
+.portal-panel{content-visibility:auto;contain-intrinsic-size:auto 720px}
+.school-card,.guide-card{content-visibility:auto;contain-intrinsic-size:auto 240px}
+.lobby-card{content-visibility:auto;contain-intrinsic-size:auto 238px}
+.perf-offscreen,.perf-offscreen *{animation-play-state:paused!important}
+
+/* ---------- horizontal rows: proximity snap + contained overscroll ---------- */
+.lobby-cards,.portal-row,.hotbar,.side-dock,.dock{
+  scroll-snap-type:x proximity!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.portal-gate,.lobby-card{scroll-snap-align:start}
+
+/* ---------- canvas: vertical page scroll must pass through ---------- */
+canvas{touch-action:pan-y}
+
+/* ---------- mobile / coarse pointers: no backdrop blur at all ----------
+   Panels already have mostly-opaque dark backgrounds, so the
+   glass look survives without the per-frame blur cost. */
+@media (max-width:820px),(pointer:coarse){
+  .side-dock,.dock-side,.hud-bar,.bottom-nav,.hotbar,.portal-panel,
+  .portal-glass,.glass,.quest-panel,.stage-sheet,.engine-menu,
+  .lobby-widget,.lobby-topbar,.hud-title,.avatar-plate,.portal-gate,
+  .backdrop-blur-xl,.backdrop-blur-lg,.backdrop-blur-md,
+  thead .th,.portal-state{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  /* cheaper aurora: smaller blur radius on the decorative layer */
+  .lobby-aurora{filter:blur(24px) saturate(1.5)}
+  body::before{filter:none}
+  /* heavy drop-shadows repaint on scroll; soften on mobile */
+  .lobby-hero,.city-stage,.portal-panel{box-shadow:0 18px 44px rgba(0,0,0,.5)!important}
+  .lobby-title-grad{filter:drop-shadow(0 0 12px rgba(255,79,216,.45))}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  body::before,body::after{animation:none!important}
+}

@@ -56,3 +56,63 @@ t('progress merge never loses badges',()=>{
  assert.equal(m.agri.badge,true);assert.equal(m.agri.steps.length,4)});
 console.log(`city tests included above`);
 console.log(`\n${n}/${n} tests passed`);
+
+// ---- i18n: Arabic Fusha default + English toggle ----
+import {EN,translateString,getStoredLang,storeLang,dirFor,localeFor,LANG_KEY} from '../src/lib/i18n.js';
+t('i18n default Arabic Fusha RTL, English LTR',()=>{
+ assert.equal(getStoredLang({getItem:()=>null}),'ar');
+ assert.equal(dirFor('ar'),'rtl');assert.equal(dirFor('en'),'ltr');
+ assert.equal(localeFor('ar'),'ar-EG');assert.equal(localeFor('en'),'en-GB')});
+t('i18n choice persists under warshty-lang',()=>{
+ const mem={};const store={getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v};
+ storeLang('en',store);assert.equal(mem[LANG_KEY],'en');
+ assert.equal(getStoredLang(store),'en');
+ storeLang('ar',store);assert.equal(getStoredLang(store),'ar')});
+t('i18n translates nav guide schools booking admin',()=>{
+ for(const ar of ['مدينة الورش','الدليل','المدارس','الحجز','الحجوزات','المسؤول','المحركات'])
+  assert.ok(EN[ar]&&!/[\u0600-\u06FF]/.test(EN[ar]),ar);
+ assert.equal(translateString('مدينة الورش','en'),'Workshop City');
+ assert.equal(translateString('مدينة الورش','ar'),'مدينة الورش')});
+t('i18n translates all 10 workshops names steps badges',()=>{
+ for(const w of WORKSHOP_DEFS){
+  assert.ok(EN[w.name],w.name);assert.ok(EN[w.badge],w.badge);
+  assert.ok(EN[w.desc],w.desc);
+  for(const step of w.steps)assert.ok(EN[step],step)}});
+t('i18n dynamic strings with values',()=>{
+ assert.equal(translateString('مهام ورشة البرمجيات','en'),'Software Workshop tasks');
+ assert.ok(translateString('أحسنت! أنجزت: اكتب أمر تشغيل المحرك (+25 نقطة)','en').includes('Write the motor start command'));
+ assert.ok(translateString('مناسب مبدئيًا لـ 5 مدرسة حسب الحد الاسترشادي','en').includes('5 schools'))});
+console.log(`i18n tests included above`);
+
+// ---- performance quality tiers (auto detect + FPS adaptation) ----
+import {TIERS,TIER_SETTINGS,detectTier,adaptTier,getStoredQuality,storeQuality,nextQualityMode,qualityModeLabel} from '../src/lib/quality.js';
+t('quality tiers defined low..ultra with rising budgets',()=>{
+ assert.deepEqual(TIERS,['low','balanced','high','ultra']);
+ assert.ok(TIER_SETTINGS.ultra.particles>TIER_SETTINGS.high.particles);
+ assert.ok(TIER_SETTINGS.high.particles>TIER_SETTINGS.balanced.particles);
+ assert.equal(TIER_SETTINGS.low.shadow,0);assert.equal(TIER_SETTINGS.ultra.bloom,true);
+ assert.equal(TIER_SETTINGS.balanced.bloom,false)});
+t('quality auto-detect: strong desktop ultra, weak mobile low, saveData low',()=>{
+ assert.equal(detectTier({cores:12,memoryGB:16,dpr:1,mobile:false,webgl2:true}),'ultra');
+ assert.equal(detectTier({cores:2,memoryGB:2,dpr:3,mobile:true,webgl2:true}),'low');
+ assert.equal(detectTier({cores:12,memoryGB:16,saveData:true}),'low');
+ assert.equal(detectTier({cores:6,memoryGB:4,dpr:2,mobile:false,webgl2:true}),'high');
+ assert.equal(detectTier({cores:4,memoryGB:4,dpr:2,mobile:true,webgl2:true}),'balanced')});
+t('quality FPS adaptation downgrades fast, upgrades slow, respects cap',()=>{
+ assert.equal(adaptTier('ultra',20,0),'high');
+ assert.equal(adaptTier('low',10,0),'low');
+ assert.equal(adaptTier('high',60,2),'high');
+ assert.equal(adaptTier('high',60,3),'ultra');
+ assert.equal(adaptTier('high',60,5,'high'),'high');
+ assert.equal(adaptTier('balanced',40,9),'balanced')});
+t('quality mode persists and cycles auto->ultra->...->auto',()=>{
+ const mem={};const store={getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v};
+ assert.equal(getStoredQuality(store),'auto');
+ storeQuality('high',store);assert.equal(getStoredQuality(store),'high');
+ storeQuality('bogus',store);assert.equal(getStoredQuality(store),'auto');
+ assert.equal(nextQualityMode('auto'),'ultra');assert.equal(nextQualityMode('low'),'auto');
+ assert.ok(qualityModeLabel('auto','high').includes('عالية'))});
+t('i18n translates quality tiers and workshop facts',()=>{
+ for(const ar of ['جودة تلقائية','محرك Unity','مختبر Three.js','من سوق العمل:'])
+  assert.ok(EN[ar]&&!/[؀-ۿ]/.test(EN[ar]),ar)});
+console.log(`quality tests included above`);
