@@ -3,38 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Warshty ورشتي — نسخة PlayCanvas</title>
+<title>Warshty ورشتي — نسخة PlayCanvas | 10 ورش</title>
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0B1120;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
   #app{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  .hud{position:fixed;z-index:5;background:rgba(11,17,32,.78);border:1px solid rgba(0,240,255,.35);border-radius:14px;backdrop-filter:blur(8px);padding:12px 14px}
-  #title{top:12px;inset-inline-start:12px}
-  #title h1{margin:0;font-size:20px;color:#00F0FF}
-  #title p{margin:4px 0 0;font-size:12px;opacity:.85}
-  #tasks{top:12px;inset-inline-end:12px;width:min(280px,72vw)}
-  #tasks h2{margin:0 0 8px;font-size:15px}
-  #tasks li{font-size:13px;margin:5px 0;opacity:.9}
+  .hud{position:fixed;z-index:5;background:rgba(11,17,32,.84);border:1px solid rgba(0,240,255,.35);border-radius:14px;backdrop-filter:blur(8px);padding:10px 12px}
+  #title{top:10px;inset-inline-start:10px;max-width:300px}
+  #title h1{margin:0;font-size:19px;color:#00F0FF}
+  #title p{margin:3px 0 0;font-size:11px;opacity:.85}
+  #score{margin-top:6px;font-size:12px;color:#facc15;font-weight:700}
+  #tasks{top:10px;inset-inline-end:10px;width:min(270px,70vw)}
+  #tasks h2{margin:0 0 6px;font-size:14px}
+  #tasks ol{margin:0;padding-inline-start:18px}
+  #tasks li{font-size:12.5px;margin:4px 0;opacity:.92}
   #tasks li.done{color:#4ade80;text-decoration:line-through}
-  #bar{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw}
-  button{background:#12233f;color:#fff;border:1px solid rgba(0,240,255,.5);border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;min-height:44px}
-  button.active,button:hover{background:#00F0FF;color:#06202b;font-weight:700}
-  #badge{bottom:76px;inset-inline-start:12px;font-size:13px;display:none;color:#4ade80;border-color:#4ade80}
-  #hint{bottom:76px;inset-inline-end:12px;font-size:12px;opacity:.9}
-  @media(max-width:640px){#tasks{display:none}#title h1{font-size:16px}}
+  #tasks li.now{color:#00F0FF;font-weight:700}
+  #panel{bottom:86px;inset-inline-end:10px;width:min(320px,92vw);max-height:52vh;overflow:auto}
+  #panel h3{margin:0 0 8px;font-size:14px;color:#00F0FF}
+  #panel label{font-size:12px;display:block;margin:7px 0 3px}
+  #panel input[type=range]{width:100%}
+  #panel textarea{width:100%;min-height:74px;background:#0a1626;color:#7CFC9B;border:1px solid #1e3a5f;border-radius:8px;padding:8px;font-family:ui-monospace,Consolas,monospace;direction:ltr;text-align:left}
+  #panel select{background:#12233f;color:#fff;border:1px solid rgba(0,240,255,.5);border-radius:8px;padding:6px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chip{background:#12233f;color:#fff;border:1px solid rgba(0,240,255,.45);border-radius:999px;padding:7px 11px;font-size:12.5px;cursor:pointer;min-height:36px}
+  .chip.on{background:#00F0FF;color:#06202b;font-weight:700}
+  .chip:disabled{opacity:.45;cursor:default}
+  .msg{font-size:12.5px;margin-top:8px;min-height:16px}
+  .msg.ok{color:#4ade80}.msg.err{color:#f87171}
+  .gauge{height:10px;background:#12233f;border-radius:99px;overflow:hidden;margin:3px 0 7px}
+  .gauge i{display:block;height:100%;background:linear-gradient(90deg,#00F0FF,#4ade80);width:0%;transition:width .3s}
+  #trace{width:100%;height:120px;background:#1a1030;border:1px dashed #f472b6;border-radius:10px;touch-action:none}
+  #bar{bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:98vw;padding:8px}
+  #bar button{background:#12233f;color:#fff;border:1px solid rgba(0,240,255,.5);border-radius:999px;padding:8px 12px;font-size:12.5px;cursor:pointer;min-height:40px}
+  #bar button.active,#bar button:hover{background:#00F0FF;color:#06202b;font-weight:700}
+  #bar button .bdg{color:#facc15}
+  #badge{bottom:86px;inset-inline-start:10px;font-size:13px;display:none;color:#4ade80;border-color:#4ade80;max-width:280px}
+  #hint{top:118px;inset-inline-start:10px;font-size:11px;opacity:.9;max-width:260px}
+  @media(max-width:720px){#hint{display:none}#title{max-width:200px}#title h1{font-size:15px}#tasks{width:190px}#panel{bottom:132px}}
 </style>
 </head>
 <body>
 <canvas id="app"></canvas>
-<div class="hud" id="title"><h1>Warshty ورشتي</h1><p>نسخة PlayCanvas — محرك مفتوح المصدر محليًا، بدون حساب سحابي</p></div>
+<div class="hud" id="title"><h1>Warshty ورشتي</h1><p>نسخة PlayCanvas — 10 ورش تفاعلية، محرك مفتوح المصدر محليًا</p><div id="score"></div></div>
+<div class="hud" id="hint">اسحب للتدوير • عجلة الفأرة للتقريب • اضغط على المحطة المضيئة لتنفيذ خطوة</div>
 <div class="hud" id="tasks"><h2 id="taskTitle">مهام الورشة</h2><ol id="taskList"></ol></div>
+<div class="hud" id="panel"><h3 id="panelTitle">أدوات الورشة</h3><div id="panelBody"></div><div class="msg" id="msg"></div></div>
 <div class="hud" id="badge"></div>
-<div class="hud" id="hint">اسحب للتدوير • عجلة الفأرة للتقريب • اضغط على المحطة المضيئة</div>
-<div class="hud" id="bar">
-  <button data-ws="robotics" class="active">🤖 الروبوتات</button>
-  <button data-ws="ev">🚗 السيارات الكهربائية</button>
-  <button data-ws="networks">🌐 الشبكات</button>
-  <button id="action">▶ نفّذ المهمة</button>
-</div>
+<div class="hud" id="bar"></div>
 <script src="playcanvas.min.js"></script>
 <script src="main.js"></script>
 </body>
