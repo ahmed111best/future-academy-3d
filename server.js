@@ -430,6 +430,10 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
     try {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (['password','email','name','username','recoveryCode'].some(k => url.searchParams.has(k))) {
+        res.writeHead(302, {Location: url.pathname, 'Cache-Control': 'no-store'});
+        return res.end();
+      }
       if (url.pathname === '/icon.svg' || url.pathname === '/manifest.json')
         return serveStatic(req, res, url); // branding only, no app code
       const me = sessionUser(req);
@@ -470,7 +474,7 @@ border:1px solid rgba(244,63,94,.5);color:#fecdd3;line-height:1.8}
 <p class="sub">${locked ? '🔒 الورشة مقفولة مؤقتًا من الأدمن. حاول لاحقًا.' :
   setup ? 'أول تشغيل: أنشئ حساب الأدمن الوحيد بإيميلك وكلمة مرور قوية. الجهاز اللي انت عليه دلوقتي هيبقى جهاز الأدمن المرتبط، ودخول الأدمن بعد كده من جهازك ده بس. بعدها يُقفل الإعداد نهائيًا، وانت وحدك من ينشئ حسابات المعلمين والطلاب وأولياء الأمور.' :
   'الورشة مقفولة للمستخدمين المسجلين فقط. سجل دخولك باسم المستخدم وكلمة المرور اللي الأدمن عملهملك.'}</p>
-<form id="f">
+<form id="f" method="post" action="${setup ? '/api/auth/setup' : '/api/auth/login'}" onsubmit="return false">
 ${setup ? `<label>اسم الأدمن</label><input name="name" required autocomplete="name" placeholder="اسمك">
 <label>إيميل الأدمن</label><input name="email" type="email" required autocomplete="email" dir="ltr" placeholder="you@example.com">`
 : `<label>اسم المستخدم</label><input name="username" required autocomplete="username" dir="ltr" placeholder="username">`}
@@ -490,22 +494,23 @@ background:rgba(0,240,255,.08);border:1px solid rgba(0,240,255,.45);line-height:
 <button type="button" id="enterBtn">حفظتها، ادخل ورشتي</button></div>
 <p class="note">نسيت كلمة المرور؟ الأدمن وحده يقدر يعيد تعيينها من لوحة التحكم.</p>
 </main><script>
-const f=document.getElementById('f'),e=document.getElementById('e');
-f.addEventListener('submit',async ev=>{ev.preventDefault();e.style.display='none';
+if(location.search){history.replaceState(null,'',location.pathname)}
+const f=document.getElementById('f'),e=document.getElementById('e'),btn=document.getElementById('btn');
+f.addEventListener('submit',async ev=>{ev.preventDefault();e.style.display='none';btn.disabled=true;const oldBtn=btn.textContent;btn.textContent='⏳ جاري التنفيذ...';
 const body=Object.fromEntries(new FormData(f));
 try{const r=await fetch('${setup ? '/api/auth/setup' : '/api/auth/login'}',
 {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const d=await r.json().catch(()=>({}));
-if(!r.ok){e.textContent=d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني';
+if(!r.ok){btn.disabled=false;btn.textContent=oldBtn;e.textContent=d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني';
 e.style.display='block';
 if(d.deviceRequired){const rec=document.getElementById('rec');if(rec){rec.style.display='block';
 rec.querySelector('input').focus()}}
 return}
 if(d.recoveryCodes&&d.recoveryCodes.length){
-document.getElementById('codesList').textContent=d.recoveryCodes.join('\n');
+document.getElementById('codesList').textContent=d.recoveryCodes.join(String.fromCharCode(10));
 document.getElementById('codes').style.display='block';
-f.style.display='none';return}
-location.href='/';}catch{e.textContent='تعذر الاتصال بالسيرفر';e.style.display='block'}});
+f.style.display='none';e.style.display='block';e.style.background='rgba(34,197,94,.16)';e.style.borderColor='rgba(34,197,94,.5)';e.style.color='#bbf7d0';document.querySelector('#codes b').textContent='✅ تم إنشاء حساب الأدمن وربط جهازك بنجاح — أكواد الاسترداد، احفظها دلوقتي، مش هتظهر تاني.';return}
+location.href='/';}catch{btn.disabled=false;btn.textContent=oldBtn;e.textContent='تعذر الاتصال بالسيرفر، حاول تاني';e.style.display='block'}});
 const enterBtn=document.getElementById('enterBtn');
 if(enterBtn)enterBtn.onclick=()=>{location.href='/'};
 const copyCodes=document.getElementById('copyCodes');
