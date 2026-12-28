@@ -1556,3 +1556,5 @@ tbody tr:last-child .td{border-bottom:0}
   .hotbar,.portal-row,.stage-hud{display:none!important}
   .portal-panel{background:#fff!important;box-shadow:none!important}
 }
+
+.result-err{border-color:rgba(225,29,72,.55);background:linear-gradient(160deg,rgba(255,228,230,.95),rgba(255,255,255,.88));color:#881337}

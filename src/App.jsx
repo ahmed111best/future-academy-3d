@@ -551,6 +551,7 @@ function AdminPanel({locked,setLocked}){
  const [users,setUsers]=useState([]),[counts,setCounts]=useState({}),[q,setQ]=useState(''),[roleF,setRoleF]=useState('');
  const [form,setForm]=useState({username:'',name:'',password:'',role:'student',school:'',department:'',workshop:'',grade:'',phone:'',email:''});
  const [msg,setMsg]=useState(null),[edit,setEdit]=useState(null);
+ const [formErrors,setFormErrors]=useState({}),[creating,setCreating]=useState(false);
  const [devices,setDevices]=useState([]),[codesLeft,setCodesLeft]=useState(0),[newCodes,setNewCodes]=useState(null);
  const loadDevices=async()=>{const d=await fetch('/api/admin/devices').then(r=>r.json()).catch(()=>({}));
    setDevices(d.devices||[]);setCodesLeft(d.recoveryCodesRemaining||0)};
@@ -558,13 +559,31 @@ function AdminPanel({locked,setLocked}){
  const load=async()=>{const d=await fetch(`/api/admin/users?q=${encodeURIComponent(q)}&role=${roleF}`).then(r=>r.json()).catch(()=>({}));
    setUsers(d.users||[]);setCounts(d.counts||{});if(d.locked!==undefined)setLocked(d.locked)};
  useEffect(()=>{load()},[q,roleF]);
- const api=async(url,method,body)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-   const d=await r.json().catch(()=>({}));if(!r.ok){setMsg({ok:false,text:d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ'});return null}
-   setMsg({ok:true,text:'تم بنجاح'});return d};
- const create=async e=>{e.preventDefault();const d=await api('/api/admin/users','POST',form);
-   if(d){setForm({...form,username:'',name:'',password:'',phone:'',email:''});load()}};
+ const api=async(url,method,body)=>{try{
+   const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok){setMsg({ok:false,text:d.error||Object.values(d.errors||{}).join(' • ')||'حصل خطأ، حاول تاني'});
+     if(d.errors)setFormErrors(d.errors);return null}
+   setMsg({ok:true,text:'تم بنجاح'});return d}
+  catch{setMsg({ok:false,text:'مش قادر أوصل للسيرفر، اتأكد من النت وحاول تاني'});return null}};
+ const create=async e=>{e.preventDefault();if(creating)return;
+   const payload={...form,username:form.username.trim().toLowerCase(),name:form.name.trim()};
+   const errs={};
+   if(!/^[a-z0-9._@-]{3,40}$/.test(payload.username))
+     errs.username='اسم المستخدم 3-40 حرف إنجليزي صغير أو أرقام أو . _ - بس، من غير مسافات أو عربي';
+   if(!payload.name)errs.name='اكتب اسم صاحب الحساب';
+   if(form.password.length<8)errs.password='كلمة المرور 8 أحرف على الأقل';
+   setFormErrors(errs);
+   if(Object.keys(errs).length){setMsg({ok:false,text:'راجع الحقول اللي عليها علامة حمرا تحت'});return}
+   setCreating(true);
+   const d=await api('/api/admin/users','POST',payload);
+   setCreating(false);
+   if(d){setFormErrors({});
+     setMsg({ok:true,text:`اتعمل حساب ${d.user.name} (@${d.user.username}) كـ${d.user.roleAr} بنجاح`});
+     setForm(f=>({...f,username:'',name:'',password:'',phone:'',email:''}));
+     setQ('');setRoleF('');load()}};
  const toggleLock=async()=>{const d=await api('/api/admin/lock','POST',{locked:!locked});if(d)setLocked(d.locked)};
- const setF=(k,v)=>setForm(f=>({...f,[k]:v}));
+ const setF=(k,v)=>{setForm(f=>({...f,[k]:v}));setFormErrors(e=>({...e,[k]:undefined}))};
  return <section id="admin" className="scroll-mt-32">
   <SectionHead icon="shield" kicker="تحكم كامل" title="لوحة الأدمن — حسابات Warshty"
    sub="انت وحدك من ينشئ اليوزرز ويختار معلم ولا طالب ولا ولي أمر، وتقدر تقفل أي حساب أو الورشة كلها في أي وقت."/>
@@ -619,16 +638,16 @@ function AdminPanel({locked,setLocked}){
      <pre dir="ltr" className="text-left font-mono leading-8 mt-3 p-4 rounded-2xl bg-black/40 overflow-x-auto">{newCodes.join('\n')}</pre>
      <button className="btn-primary !py-2 mt-4" onClick={()=>setNewCodes(null)}><Icon n="check" size={15}/>حفظتها</button></div>}
   </div>
-  <form onSubmit={create} className="glass panel-card rounded-[2rem] p-6 mb-6">
+  <form onSubmit={create} noValidate className="glass panel-card rounded-[2rem] p-6 mb-6">
    <div className="flex items-center gap-3 pb-4 mb-5 border-b border-white/10">
     <IconBadge n="userPlus" size={22}/>
     <div><h3 className="font-black text-lg leading-7">إنشاء حساب جديد</h3>
     <p className="text-slate-400 text-sm">اختار الدور: معلم ولا طالب ولا ولي أمر، واربطه بمدرسته وورشته.</p></div>
    </div>
    <div className="grid md:grid-cols-3 gap-3">
-   <Field label="اسم المستخدم *"><input className="input" dir="ltr" required value={form.username} onChange={e=>setF('username',e.target.value)} placeholder="student.ahmed"/></Field>
-   <Field label="الاسم *"><input className="input" required value={form.name} onChange={e=>setF('name',e.target.value)}/></Field>
-   <Field label="كلمة المرور * (8+)"><input className="input" dir="ltr" required minLength="8" value={form.password} onChange={e=>setF('password',e.target.value)}/></Field>
+   <Field label="اسم المستخدم * (إنجليزي)" error={formErrors.username}><input className="input" dir="ltr" autoComplete="off" value={form.username} onChange={e=>setF('username',e.target.value)} placeholder="student.ahmed"/></Field>
+   <Field label="الاسم *" error={formErrors.name}><input className="input" autoComplete="off" value={form.name} onChange={e=>setF('name',e.target.value)} placeholder="اسم الطالب أو المعلم"/></Field>
+   <Field label="كلمة المرور * (8 أحرف على الأقل)" error={formErrors.password}><input className="input" dir="ltr" type="password" autoComplete="new-password" value={form.password} onChange={e=>setF('password',e.target.value)}/></Field>
    <Field label="الدور *"><select className="input" value={form.role} onChange={e=>setF('role',e.target.value)}>
     {ROLE_OPTS.map(r=><option key={r[0]} value={r[0]}>{r[1]}</option>)}</select></Field>
    <Field label="اسم المدرسة"><input className="input" value={form.school} onChange={e=>setF('school',e.target.value)}/></Field>
@@ -640,7 +659,10 @@ function AdminPanel({locked,setLocked}){
     <option value="">—</option>{GRADES.map(g=><option key={g}>{g}</option>)}</select></Field>
    <Field label="الهاتف (لربط ولي الأمر بحجوزات ابنه)"><input className="input" dir="ltr" value={form.phone} onChange={e=>setF('phone',e.target.value)} placeholder="01012345678"/></Field>
    </div>
-   <button className="btn-primary w-full !py-3.5 mt-5"><Icon n="userPlus" size={18}/>إنشاء الحساب</button></form>
+   {msg&&<div className={'result-panel mt-5 '+(msg.ok?'result-ok':'result-err')} role="alert">
+    <b className="flex items-center gap-2"><Icon n={msg.ok?'checkCircle':'alert'} size={17}/>{msg.text}</b></div>}
+   <button type="submit" disabled={creating} className="btn-primary w-full !py-3.5 mt-5 disabled:opacity-60">
+    <Icon n="userPlus" size={18}/>{creating?'بيتعمل الحساب…':'إنشاء الحساب'}</button></form>
   <div className="glass panel-card rounded-[2rem] p-4 flex gap-2 flex-wrap items-center mb-4">
    <span className="search-wrap max-md:w-full"><Icon n="search" size={16} className="search-icon"/>
     <input className="input !w-72 max-md:!w-full" placeholder="ابحث يوزر أو اسم أو مدرسة…" value={q} onChange={e=>setQ(e.target.value)}/></span>
