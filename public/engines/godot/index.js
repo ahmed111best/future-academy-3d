@@ -153,9 +153,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 			}
 			return tr.arrayBuffer();
 		}
-		// Warshty patch: the uncompressed .wasm exceeds GitHub's 25MB web-upload
-		// limit, so only index.wasm.gz is uploaded. Fetch it and decompress in
-		// the browser; fall back to the plain .wasm when present (local builds).
+		// Warshty patch: only index.wasm.gz is uploaded (GitHub 25MB limit).
 		if (file.endsWith('.wasm') && typeof DecompressionStream !== 'undefined') {
 			return fetch(`${file}.gz`).then(function (response) {
 				if (!response.ok || !response.body) {
@@ -163,7 +161,6 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 				}
 				const encoding = response.headers.get('content-encoding') || '';
 				if (encoding.includes('gzip')) {
-					// Server already decompressed it for us.
 					return handle(response);
 				}
 				const decompressed = new Response(
