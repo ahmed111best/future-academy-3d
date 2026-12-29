@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/run.mjs && node tests/auth.mjs && node tests/allowlist.mjs && node tests/worker.mjs",
+    "test": "node tests/run.mjs && node tests/auth.mjs && node tests/allowlist.mjs && node tests/worker.mjs && node tests/boot.mjs",
     "start": "node server.js",
     "cf:dev": "wrangler dev",
     "cf:deploy": "npm run build && wrangler deploy",

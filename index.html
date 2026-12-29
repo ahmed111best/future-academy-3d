@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link rel="manifest" href="./manifest.json" />
@@ -32,13 +32,13 @@
          Mirrored by src/professional.css once the bundle loads. */
       .warshty-loading{position:fixed;inset:0;z-index:9999;display:flex;
         flex-direction:column;align-items:center;justify-content:center;
-        gap:14px;color:#f7f8f8;text-align:center;background:#08090a;
-        font-family:"Inter","Cairo","Segoe UI",Tahoma,Arial,sans-serif;
+        gap:14px;color:#f7f8f8;text-align:center;background:#101214;
+        font-family:"IBM Plex Sans Arabic","Cairo","Segoe UI",Tahoma,Arial,sans-serif;
         transition:opacity .4s,visibility .4s}
       .warshty-loading.done{opacity:0;visibility:hidden;pointer-events:none}
       .warshty-loading .wl-mark{width:44px;height:44px;display:grid;
         place-items:center;border:1px solid rgba(255,255,255,.14);
-        border-radius:10px;background:#0f1011;font-weight:700;font-size:1.15rem}
+        border-radius:10px;background:#16181b;font-weight:700;font-size:1.15rem}
       .warshty-loading h1{margin:0;font-size:1.6rem;font-weight:650;
         letter-spacing:-.01em}
       .warshty-loading h1 span{color:#8a8f98;font-weight:600}
@@ -75,7 +75,17 @@
            pct=document.querySelector('#warshty-loading .wl-pct'),v=0;
        var t=setInterval(function(){v=Math.min(92,v+Math.random()*14+4);
         if(bar)bar.style.width=v+'%';if(pct)pct.textContent=Math.round(v)+'%';
-        if(v>=92)clearInterval(t)},180);})();
+        if(v>=92)clearInterval(t)},180);
+       /* Boot watchdog: never leave a silent black/loading screen. */
+       setTimeout(function(){var root=document.getElementById('root');
+        var ld=document.getElementById('warshty-loading');
+        if(ld&&(!root||root.childElementCount===0)){
+         var st=document.querySelector('[data-wl-status]');
+         if(st)st.textContent=en?'The workshop took too long to load.':'استغرق تحميل الورشة وقتًا طويلًا.';
+         var b=document.createElement('button');b.type='button';
+         b.textContent=en?'Reload':'إعادة التحميل';
+         b.style.cssText='margin-top:6px;padding:10px 22px;border:0;border-radius:8px;background:#5e6ad2;color:#fff;font:inherit;font-weight:600;cursor:pointer';
+         b.onclick=function(){location.reload()};ld.appendChild(b)}},12000);})();
     </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

@@ -1,7 +1,12 @@
-import {useEffect,useMemo,useRef,useState,lazy,Suspense} from 'react';
-const Background3D=lazy(()=>import('./components/Background3D.jsx'));
+import {Component,useEffect,useMemo,useRef,useState,lazy,Suspense} from 'react';
+/* A crashing 3D scene must never black out the whole app: contain lazy
+   chunk / WebGL / effect errors to their own panel. */
+class ErrorBoundary extends Component{
+ constructor(p){super(p);this.state={failed:false}}
+ static getDerivedStateFromError(){return{failed:true}}
+ componentDidCatch(e){console.error('Warshty panel error:',e)}
+ render(){return this.state.failed?(this.props.fallback??null):this.props.children}}
 const CityLab=lazy(()=>import('./components/CityLab.jsx'));
-const LobbyHero=lazy(()=>import('./components/LobbyHero.jsx'));
 /* Mount heavy 3D only when the browser is idle (or after a short cap), so first
    paint / interaction is never blocked by Three.js parsing. */
 function Deferred({delay=1200,children,fallback=null}){
@@ -183,8 +188,8 @@ export default function App(){
    if(view==='bookings'&&me.role==='student')setView('city')},[me,view]);
  const level=Math.floor(labTotals.points/250)+1;
  const xpInLevel=labTotals.points%250,xpPct=Math.round(xpInLevel/250*100),xpToNext=250-xpInLevel;
- const tourSteps=[['city','هذه مدينة الورش — موطنك في اللعبة، اختر دورك من الشريط الجانبي'],
-  ['city','ادخل أي ورشة واضغط العناصر المضيئة واجمع النقاط والشارات'],
+ const tourSteps=[['city','هذه مدينة الورش: عشر ورش تطبيقية، اختر دورك من الشريط الجانبي'],
+  ['city','ادخل أي ورشة ونفّذ خطواتها الأربع بيدك على المجسم'],
   ['guide','اقلب البطاقات لتعرف نظام الدراسة وافحص أهليتك'],
   ['schools','صفِّ المدارس وقارن بينها قبل أن تختار'],
   ['booking','احجز ورشتك وأصدر بطاقتك وشهادتك']];
@@ -194,7 +199,6 @@ export default function App(){
   ...(me?.role==="admin"?[['admin','المسؤول','shield']]:[])];
  const viewCls=(v,extra='')=>'view-panel '+(view===v?'view-enter view-active block ':'view-hidden hidden ')+extra;
  return <div className="game-shell min-h-screen text-white">
- <Deferred delay={2500}><Suspense fallback={null}><Background3D performance={perf} reduced={reduced} quality={tier}/></Suspense></Deferred>
 
  {/* ===== Side dock (RTL: right) ===== */}
  <aside className="dock dock-side fixed right-3 top-3 bottom-3 z-50 w-[92px] max-lg:hidden print:hidden
@@ -329,13 +333,11 @@ export default function App(){
  {/* ===== Stage: one view at a time ===== */}
  <main className="game-stage relative z-10 px-3 sm:px-5 lg:pr-[116px] pt-[176px] lg:pt-[104px] pb-32 lg:pb-8">
   <div aria-hidden={view!=='city'} className={viewCls('city','city-stage portal-city w-full')}>
-   <Suspense fallback={<Skeleton label="جارٍ تجهيز الردهة…" h="520px"/>}><LobbyHero navItems={navItems} view={view} go={go} totals={labTotals}
-    level={level} role={role} reduced={reduced} quality={tier}/></Suspense>
-   <Deferred delay={1800} fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><Suspense fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><CityLab performance={perf} reduced={reduced} onProgress={setLabTotals} quality={tier} onFps={onFps}/></Suspense></Deferred>
+   <ErrorBoundary fallback={<Skeleton label="تعذر تحميل مدينة الورش — حدّث الصفحة للمحاولة مرة أخرى"/>}><Deferred delay={1800} fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><Suspense fallback={<Skeleton label="جارٍ تجهيز مدينة الورش…"/>}><CityLab performance={perf} reduced={reduced} onProgress={setLabTotals} quality={tier} onFps={onFps}/></Suspense></Deferred></ErrorBoundary>
   </div>
  <section id="guide" aria-hidden={view!=='guide'} className={viewCls('guide','portal-panel portal-glass relative rounded-[2rem] p-4 sm:p-7 backdrop-blur-xl bg-slate-900/55 border border-white/10 shadow-2xl max-w-6xl mx-auto w-full')}>
   <SectionHead icon="book" kicker="قبل أن تختار" title="الدليل الشامل لمدارس التكنولوجيا التطبيقية"
-   sub="أربع بطاقات تلخص الصورة كلها — اضغط أي بطاقة لقلبها وقراءة التفاصيل."/>
+   sub="أربع بطاقات تلخص الصورة كلها: نظام الدراسة، وشروط القبول، والمميزات، والمسارات بعد التخرج."/>
   <div className="grid md:grid-cols-4 max-md:grid-cols-1 sm:grid-cols-2 gap-4">
    {GUIDE.map(g=><Flip key={g[0]} {...{title:g[0],icon:g[1],body:g[2]}}/>)}</div>
   <div className="glass panel-card rounded-[2rem] p-6 mt-6">
@@ -562,23 +564,14 @@ export default function App(){
      {tour>=tourSteps.length?'انتهينا':'التالي'}</button></div></div>}
  </div>
 }
-function Flip({title,icon,body}){const [f,setF]=useState(false);
- return <button onClick={()=>setF(!f)} aria-pressed={f} aria-label={title+' — اضغط للقلب'} className="flip h-60 text-right w-full">
-  <span className={'flip-inner '+(f?'flipped':'')}>
-   <span className="flip-face glass guide-card">
-    <IconBadge n={icon} size={32} className="guide-badge"/>
-    <b className="text-2xl mt-5 leading-9">{title}</b>
-    <small className="chip mt-4"><Icon n="rotate" size={13} className="text-cyan-300"/>اضغط للقلب</small></span>
-   <span className="flip-face flip-back glass guide-card">
-    <span className="flex items-center gap-2.5 self-start">
-     <span className="detail-icon"><Icon n={icon} size={16}/></span>
-     <b className="text-cyan-200 text-lg">{title}</b></span>
-    <span className="mt-4 space-y-2.5 self-stretch text-right">
-     {body.split(' • ').map(part=><span key={part} className="flex items-start gap-2 leading-7">
-      <Icon n="check" size={15} className="text-emerald-300 mt-1.5"/>{part}</span>)}
-    </span>
-    <small className="chip mt-auto"><Icon n="rotate" size={13}/>اضغط للرجوع</small></span>
-  </span></button>}
+function Flip({title,icon,body}){
+ return <article className="guide-card">
+  <span className="detail-icon"><Icon n={icon} size={18}/></span>
+  <b className="guide-card-title">{title}</b>
+  <span className="guide-card-body">
+   {body.split(' • ').map(part=><span key={part} className="guide-card-row">
+    <Icon n="check" size={15}/>{part}</span>)}
+  </span></article>}
 
 function Field({label,error,children}){
  return <label className="block">

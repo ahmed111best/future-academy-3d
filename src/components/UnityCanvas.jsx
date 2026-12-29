@@ -3,7 +3,7 @@ const Lab3D=lazy(()=>import('./Lab3D.jsx'));
 import {bridgeMessage} from '../lib/logic.js';
 // Unity WebGL integration: place export in public/unity-build/ (build.loader.js, build.data, build.framework.js, build.wasm).
 // If absent, the built-in Three.js lab runs immediately. JS->Unity bridge uses SendMessage.
-export default function UnityCanvas({workshop,onTask,performance,reduced,sim,quality,onFps}){
+export default function UnityCanvas({workshop,onTask,performance:perfLegacy,reduced,sim,quality,onFps}){
  const [engine,setEngine]=useState('three');
  const canvasRef=useRef(null),wrapRef=useRef(null),unityRef=useRef(null);
  const [state,setState]=useState('checking'),[progress,setProgress]=useState(0);
@@ -28,7 +28,7 @@ export default function UnityCanvas({workshop,onTask,performance,reduced,sim,qua
    unityRef.current.SendMessage(m.gameObject,m.method,m.value)}},[workshop,state]);
  const fullscreen=()=>wrapRef.current?.requestFullscreen?.();
  if(engine==='three'||state==='fallback')return <div ref={wrapRef} className="relative">
-   <Suspense fallback={<div className="skeleton-panel" style={{minHeight:'480px'}} role="status"><span className="skeleton-shimmer"/><b>جارٍ تجهيز المختبر ثلاثي الأبعاد…</b></div>}><Lab3D workshop={workshop} onTask={onTask} performance={performance} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/></Suspense>
+   <Suspense fallback={<div className="skeleton-panel" style={{minHeight:'480px'}} role="status"><span className="skeleton-shimmer"/><b>جارٍ تجهيز المختبر ثلاثي الأبعاد…</b></div>}><Lab3D workshop={workshop} onTask={onTask} performance={perfLegacy} reduced={reduced} sim={sim} quality={quality} onFps={onFps}/></Suspense>
    <div className="absolute top-3 left-3 z-20 flex gap-1.5">
     <button onClick={fullscreen} className="btn-ghost !py-1.5 !px-2.5 !text-xs backdrop-blur-xl bg-slate-900/60">⛶ ملء الشاشة</button>
     <button onClick={()=>{setState('checking');setEngine('unity')}}

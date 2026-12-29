@@ -2,8 +2,8 @@ import {useEffect,useRef} from 'react';import * as THREE from 'three';
 import {tierSettings} from '../lib/quality.js';import {isScrolling} from '../lib/scrollPerf.js';
 /* Neutral backdrop: faint sprites, two star layers, gears, torus knot.
    Tier-aware counts; pauses when the tab is hidden. */
-export default function Background3D({performance=false,reduced=false,quality}){
- const ref=useRef(null);const tier=quality||(performance?'low':'high');
+export default function Background3D({performance:perfLegacy=false,reduced=false,quality}){
+ const ref=useRef(null);const tier=quality||(perfLegacy?'low':'high');
  useEffect(()=>{const el=ref.current;if(!el)return;const Q=tierSettings(tier);
   let r;try{r=new THREE.WebGLRenderer({antialias:Q.antialias,alpha:true})}catch{return}
   r.setPixelRatio(Math.min(devicePixelRatio,Math.min(Q.pixelRatio,1.6)));

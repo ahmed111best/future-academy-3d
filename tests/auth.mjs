@@ -273,8 +273,8 @@ await ta('google disabled: status false, start+callback 503, login page tabs + d
   assert.equal((await call('/api/auth/google/callback?code=x&state=y')).status, 503);
   const page = await call('/');
   for (const needle of ['تسجيل الدخول', 'المتابعة بجوجل (للبريد المسموح فقط)',
-      'تسجيل الدخول بجوجل غير مفعّل على السيرفر بعد', '#08090a', '#0f1011',
-      '#191a1b', '#5e6ad2', 'البريد الإلكتروني أو اسم المستخدم'])
+      'تسجيل الدخول بجوجل غير مفعّل على السيرفر بعد', '#101214', '#16181b',
+      '#1c1f23', '#5e6ad2', 'البريد الإلكتروني أو اسم المستخدم'])
     assert.ok(page.text.includes(needle), needle);
   assert.ok(!/#ff4fd8|#e0218a|#12002e/i.test(page.text), 'no pink/purple theme');
 });

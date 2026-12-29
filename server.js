@@ -80,10 +80,16 @@ export function createApp({dataDir = process.env.DATA_DIR || path.join(ROOT, 'da
         res.writeHead(302, {Location: url.pathname, 'Cache-Control': 'no-store'});
         return res.end();
       }
-      if (url.pathname === '/icon.svg' || url.pathname === '/manifest.json')
+      if (url.pathname === '/icon.svg' || url.pathname === '/manifest.json' ||
+          url.pathname === '/sw.js')
         return serveStatic(req, res, url, distDir);
       const me = await sessionUserFor(db, req.headers.cookie);
       if (!me || (db.locked && me.role !== 'admin')) {
+        if (/^\/(assets|engines|unity-build)\//.test(url.pathname)) {
+          res.writeHead(401, {'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store'});
+          return res.end('unauthorized');
+        }
         const pend = await pendingGoogleFor(db, req.headers.cookie);
         res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store'});

@@ -91,10 +91,25 @@ export default {
 
     if (url.pathname === '/icon.svg' || url.pathname === '/manifest.json')
       return env.ASSETS.fetch(request);
+    // sw.js must be reachable logged-out too, or a stale service worker
+    // can never update itself (it would get login HTML instead of JS).
+    if (url.pathname === '/sw.js') {
+      const sw = await env.ASSETS.fetch(request);
+      const headers = new Headers(sw.headers);
+      headers.set('Cache-Control', 'no-cache');
+      headers.set('Service-Worker-Allowed', '/');
+      return new Response(sw.body, {status: sw.status, headers});
+    }
 
     const {db} = await loadState(sql);
     const me = await sessionUserFor(db, request.headers.get('cookie'));
     if (!me || (db.locked && me.role !== 'admin')) {
+      // Never answer an asset request with login HTML (200): browsers/SW
+      // would cache HTML under a .js/.css URL and black-screen the app.
+      if (/^\/(assets|engines|unity-build)\//.test(url.pathname))
+        return new Response('unauthorized', {status: 401,
+          headers: {'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store'}});
       const pend = await pendingGoogleFor(db, request.headers.get('cookie'));
       return new Response(loginPage({
         setup: !db.users.some(u => u.role === 'admin'),

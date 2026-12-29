@@ -32,6 +32,7 @@ const assets = {fetch: async req => {
   if (pathname === '/unity-build/build.wasm.gz')
     return new Response('GZBYTES', {headers: {'Content-Type': 'application/gzip'}});
   if (pathname === '/icon.svg') return new Response('<svg/>');
+  if (pathname === '/sw.js') return new Response('/* sw */', {headers: {'Content-Type': 'text/javascript'}});
   return new Response('not found', {status: 404});
 }};
 const env = {WARSHTY_SQL: fakeSql(), ASSETS: assets,
@@ -59,6 +60,13 @@ await ta('unauthenticated gets login/setup, never app assets', async () => {
   const home = await call('/');
   assert.ok(home.text.includes('إعداد المسؤول') && !home.text.includes('Warshty app</title>'));
   assert.equal((await call('/api/me')).status, 401);
+  // Asset requests must never get login HTML (SW would cache it as JS).
+  const asset = await call('/assets/index-abc.js');
+  assert.equal(asset.status, 401);
+  assert.ok(!asset.text.includes('<html'));
+  // sw.js stays reachable logged-out so a stale SW can update itself.
+  const sw = await call('/sw.js');
+  assert.equal(sw.status, 200); assert.ok(sw.text.includes('/* sw */'));
   assert.equal((await call('/api/auth/status')).json.googleEnabled, true);
 });
 let adminCookie, recoveryCodes;
