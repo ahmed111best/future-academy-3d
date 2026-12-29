@@ -1,0 +1,7 @@
+# Raw engine binaries exceed Workers Assets limits / duplicate the .gz
+# variants the Worker serves with Content-Encoding: gzip.
+engines/godot/index.wasm
+unity-build/build.wasm
+unity-build/build.data
+unity-build/build/Build/build.wasm
+unity-build/build/Build/build.data

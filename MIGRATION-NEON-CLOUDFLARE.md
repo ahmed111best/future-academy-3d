@@ -1,34 +1,39 @@
-# Warshty — Neon Postgres + Cloudflare (free, no card)
+# Warshty — Cloudflare Workers + Neon (full port, no Render)
 
-Best no-card setup: **Neon** (durable Postgres, data survives redeploys) +
-**Cloudflare Worker** (edge cache/proxy, no sleeping) in front of the Node
-origin. Render free can stay as origin, or any Node host.
+Production runs entirely on **Cloudflare Workers**: the Worker serves the
+built app (`dist/` via Workers Static Assets, `run_worker_first = true`)
+only to authenticated users, and implements the whole API (auth, users,
+bookings, progress, Google allowlist + OAuth, admin device binding) from
+`lib/api-core.js`. State lives in **Neon Postgres** (`DATABASE_URL`, one
+version-guarded JSONB row `warshty_state`). No Render origin, no sleeping.
 
-## 1) Neon (database)
-1. Create a free Neon project (no card), copy its connection string.
-2. On the host set env `DATABASE_URL` to that string (secret, never commit).
-3. Migrate existing data once:
-   `DATABASE_URL=... DATA_DIR=./data node scripts/migrate-to-neon.mjs`
-   (add `--dry-run` first to preview; `--force` only to overwrite Neon).
-4. Restart. Server log shows `storage: postgres`. Without `DATABASE_URL`
-   it falls back to the JSON file automatically.
+## Deploy
+1. `npm run build`
+2. Secrets (once): `npx wrangler secret put DATABASE_URL`,
+   `ADMIN_SETUP_TOKEN` (16+ random chars), `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`.
+3. `npx wrangler deploy` → `https://warshty.<account>.workers.dev`
+4. In Google Cloud OAuth client, add authorized origin
+   `https://warshty.<account>.workers.dev` and redirect URI
+   `https://warshty.<account>.workers.dev/api/auth/google/callback`
+   (or set `GOOGLE_REDIRECT_URI` var). Remove the old Render redirect.
+5. First open: create the sole admin with `ADMIN_SETUP_TOKEN`; that device
+   becomes the bound admin device and 8 recovery codes are shown once.
 
-State is one JSONB row (`warshty_state`), saves debounced/serialized.
-Admin device binding, recovery codes, sessions and `ADMIN_SETUP_TOKEN`
-setup lock all persist in Neon — a host wipe can no longer reopen setup.
+## Data migration from Render/JSON
+`DATABASE_URL=... DATA_DIR=./data node scripts/migrate-to-neon.mjs`
+(`--dry-run` first; `--force` only to overwrite). Existing scrypt password
+hashes verify on the Worker and are rehashed to PBKDF2 on login. Admin
+device binding, recovery codes, sessions and the setup lock persist in
+Neon, so a wiped host can never reopen admin setup. Without
+`DATABASE_URL` the Worker fails closed (503) rather than using ephemeral
+memory.
 
-## 2) Cloudflare (edge)
-1. `npx wrangler login`
-2. `npx wrangler secret put ORIGIN_URL` → origin URL, no trailing slash.
-3. `npx wrangler deploy` (uses `wrangler.toml` + `cloudflare/worker.js`).
-Static assets are cached at the edge; `/api/*` and HTML always go to origin,
-so the login lock is never bypassed. Do NOT deploy `dist/` to Cloudflare
-Pages alone — that would serve the app without auth.
-
-## Env vars
-See `.env.example`: `DATABASE_URL`, `DATA_DIR`, `ADMIN_SETUP_TOKEN`, `PORT`.
-
-## Limits (free tiers, Dec 2026)
-Neon free ~1GB/project, scales to zero when idle (first query wakes it).
-Cloudflare Workers free ~100k requests/day. Enough for a school workshop;
-upgrade path is paid Neon/Workers without code changes.
+## Notes / limits (free tiers)
+- Workers free ~100k requests/day; Neon free ~1GB, scales to zero
+  (first query wakes it). Static assets: raw Godot/Unity wasm/data are
+  excluded via `public/.assetsignore`; the Worker serves the `.gz`
+  variants with `Content-Encoding: gzip`.
+- Login rate limiting is per-isolate (best-effort at the edge).
+- Node adapter (`npm start`) remains for local dev only, sharing the same
+  API core; it is not needed in production.

@@ -211,7 +211,7 @@ await ta('regenerating recovery codes invalidates old ones', async () => {
 });
 await ta('DB file has no plaintext passwords; delete user works', async () => {
   const raw = fs.readFileSync(path.join(dir, 'db.json'), 'utf8');
-  assert.ok(!raw.includes('admin-pass-1') && !raw.includes('new-pass-123') && raw.includes('scrypt$'));
+  assert.ok(!raw.includes('admin-pass-1') && !raw.includes('new-pass-123') && raw.includes('pbkdf2$'));
   // device tokens + recovery codes stored hashed only
   const deviceToken = adminDeviceCookie.split('=')[1];
   assert.ok(!raw.includes(deviceToken));

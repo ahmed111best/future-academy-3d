@@ -48,7 +48,7 @@ npm test          # اختبارات منطق/مدينة ورش + اختبارا
 ## متغيرات البيئة
 | المتغير | المعنى | الافتراضي |
 |---|---|---|
-| `PORT` | منفذ السيرفر (Render يضبطه تلقائيًا) | `3000` |
+| `PORT` | منفذ Node المحلي (تطوير فقط) | `3000` |
 | `DATA_DIR` | مجلد قاعدة JSON (اليوزرز + الحجوزات + الجلسات) | `./data` |
 | `DATABASE_URL` | Neon Postgres (اختياري؛ بدونه تُستخدم قاعدة JSON) | — |
 | `ADMIN_SETUP_TOKEN` | رمز إعداد الأدمن أول مرة (16 حرفًا على الأقل، سري) | — |
@@ -71,22 +71,23 @@ npm test          # اختبارات منطق/مدينة ورش + اختبارا
 
 البيانات في `DATA_DIR/db.json` وتُكتب ذريًا (ملف مؤقت ثم استبدال).
 
-## النشر على Render (مجاني)
-1. ارفع المشروع إلى GitHub وأنشئ **Web Service** جديدًا في Render.
-2. Build Command: `npm install && npm run build`
-3. Start Command: `node server.js`
-4. (اختياري لكن مهم) أضف Persistent Disk واجعل `DATA_DIR` يشير إليه
-   (مثال `/var/data`) حتى لا تضيع الحسابات مع إعادة التشغيل؛ بدون قرص
-   ثابت، خطة Render المجانية تمسح البيانات عند إعادة النشر/النوم الطويل.
-5. اضبط `ADMIN_SETUP_TOKEN` (و`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
-   إن أردت دخول جوجل) في متغيرات بيئة Render، ثم افتح الرابط وأنشئ حساب
-   الأدمن بإيميلك + رمز الإعداد — بدون الرمز الصحيح لا يمكن إنشاء الأدمن.
+## النشر على Cloudflare Workers + Neon (الإنتاج، بدون Render)
+الـ Worker يخدم التطبيق المقفول والـ API كاملًا، والحالة في Neon Postgres.
+التفاصيل في `MIGRATION-NEON-CLOUDFLARE.md`. باختصار:
+1. `npm run build`
+2. الأسرار: `npx wrangler secret put DATABASE_URL` ثم
+   `ADMIN_SETUP_TOKEN` و`GOOGLE_CLIENT_ID` و`GOOGLE_CLIENT_SECRET`.
+3. `npx wrangler deploy`
+4. أضف رابط الرجوع الجديد في عميل Google OAuth:
+   `https://warshty.<account>.workers.dev/api/auth/google/callback`
+5. افتح الرابط وأنشئ حساب الأدمن برمز الإعداد — جهازك يصبح جهاز الأدمن
+   المرتبط، وبدون `DATABASE_URL` يرفض الـ Worker الخدمة (503).
 
-> GitHub Pages/Vercel الثابت لم يعد مناسبًا: قفل الحسابات يحتاج سيرفر.
+> GitHub Pages/Vercel الثابت غير مناسب: قفل الحسابات يحتاج الـ Worker.
 
 ## التقنية والمميزات
 - React 19 + Vite 7 + Tailwind CSS 4 + Three.js
-- سيرفر Node بلا مكتبات خارجية (`server.js`)
+- Cloudflare Worker (`cloudflare/worker.js`) + نواة API مشتركة (`lib/api-core.js`)، وNode محلي للتطوير فقط
 - مؤقت 10/20/30/15، بطاقات دليل قابلة للقلب، فاحص أهلية، فلترة ومقارنة مدارس
 
 ## مدينة المهن التطبيقية — 10 ورش تفاعلية
